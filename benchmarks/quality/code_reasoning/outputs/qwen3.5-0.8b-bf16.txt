@@ -1,0 +1,74 @@
+### 1. Why the Current Pattern is Racy
+
+The race condition arises because the `SELECT` and `INSERT` operations are not atomic. In a multi-threaded environment, multiple threads can execute the `SELECT` query simultaneously. If two threads attempt to insert the same event ID into the same row, they will both return `True` (success) before the second thread can commit its transaction. Consequently, the second thread inserts the data, but the first thread's transaction remains open. When the second thread commits, it sees the data already exist, triggering an `INSERT ... ON CONFLICT DO UPDATE` clause. This effectively overwrites the original data with a new one, causing the customer to be charged twice.
+
+### 2. The Conventional Fix
+
+The standard solution is to use a **PostgreSQL `ON CONFLICT` constraint**. This ensures that the `INSERT` statement is atomic with the `SELECT` query.
+
+The SQL constraint is:
+```sql
+ON CONFLICT (event_id) DO UPDATE SET event_id = event_id,
+                              amount = amount,
+                              status = status,
+                              payment_method = payment_method;
+```
+This constraint forces the `INSERT` to fail if the `event_id` is already present in the table, preventing the race condition entirely.
+
+### 3. Python Implementation
+
+Here is a robust implementation using `psycopg2` that handles the `ON CONFLICT` constraint and manages the failure case:
+
+```python
+import psycopg2
+from psycopg2.extras import RealDictCursor
+
+def handle_webhook(event_id, amount, status, payment_method):
+    """
+    Idempotent webhook handler.
+    Returns (success, updated_data) or (False, None) if duplicate.
+    """
+    try:
+        conn = psycopg2.connect(
+            host="localhost",
+            port=5432,
+            user="postgres",
+            database="payment_service",
+            charset="utf8"
+        )
+        cursor = conn.cursor()
+        
+        # Execute the SELECT to check for duplicates
+        cursor.execute("SELECT * FROM events WHERE event_id = %s", (event_id,))
+        row = cursor.fetchone()
+        
+        if row is None:
+            # Insert the new event
+            cursor.execute(
+                "INSERT INTO events (event_id, amount, status, payment_method) VALUES (%s, %s, %s, %s)",
+                (event_id, amount, status, payment_method)
+            )
+            return True, row
+        else:
+            # Duplicate event ID found
+            # Update the existing record
+            cursor.execute(
+                "UPDATE events SET event_id = %s, amount = %s, status = %s, payment_method = %s",
+                (event_id, amount, status, payment_method)
+            )
+            return False, None
+            
+    except Exception as e:
+        # Log the error and return False
+        return False, None
+    finally:
+        conn.close()
+```
+
+### 4. Trade-off and Mitigation
+
+**Trade-off:**
+The primary trade-off is **concurrency safety** versus **performance**. The `ON CONFLICT` constraint adds significant overhead because it requires the database to check for the existence of the record before committing. This can lead to higher latency and potential lock contention, especially under high load.
+
+**Mitigation:**
+To mitigate this, we can implement a **transactional retry strategy**. Instead of blocking on the `ON CONFLICT` failure, we wrap the entire `INSERT` operation in a `try-except` block. If the `ON CONFLICT` fails, we retry the `INSERT` with a backoff exponential backoff (e.g., `exp = 2**i` seconds) until a successful transaction

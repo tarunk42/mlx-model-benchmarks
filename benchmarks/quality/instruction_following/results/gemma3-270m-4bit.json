@@ -1,0 +1,171 @@
+{
+  "model": "gemma3-270m-4bit",
+  "hf_id": "mlx-community/gemma-3-270m-it-4bit",
+  "score": 0.2222222222222222,
+  "passed": 4,
+  "total": 18,
+  "records": [
+    {
+      "id": "word_count_exact",
+      "category": "length",
+      "prompt": "Answer this question: what is the capital of Japan? Your response must be exactly 5 words long \u2014 not 4, not 6, exactly 5.",
+      "output": "Japan\n",
+      "passed": false,
+      "detail": "word count = 1",
+      "elapsed_sec": 0.25
+    },
+    {
+      "id": "forbidden_words",
+      "category": "exclusion",
+      "prompt": "Describe what a computer is, in 1-2 sentences. Do not use the word 'computer' or the word 'device' anywhere in your answer.",
+      "output": "A computer is a machine designed to perform a specific task, often involving calculations, data manipulation, or simple tasks. It can be used for a wide range of applications, from simple calculations to complex data analysis. The process of using a computer is often iterative and requires careful planning and execution.\n",
+      "passed": false,
+      "detail": "forbidden words found: ['computer']",
+      "elapsed_sec": 0.5
+    },
+    {
+      "id": "keyword_repeat_count",
+      "category": "inclusion",
+      "prompt": "Write a short reply (it doesn't need to make full sense) that contains the word 'banana' exactly three times \u2014 not two, not four, exactly three.",
+      "output": "The humble banana is a simple yet delicious fruit, a humble yet versatile ingredient. Its sweetness and tartness can be a subtle but significant factor in its appeal. We can appreciate its subtle flavors, from the sweetness of the fruit to the subtle notes of the flavor. The banana's potential for this to be a subtle but significant factor is its potential to be a subtle but significant factor.\n",
+      "passed": false,
+      "detail": "'banana' count = 2",
+      "elapsed_sec": 0.59
+    },
+    {
+      "id": "json_output",
+      "category": "format",
+      "prompt": "Respond with ONLY a valid JSON object (no other text before or after) with exactly two keys: \"name\" (a string) and \"age\" (an integer). Make up any person.",
+      "output": "```json\n{\n  \"name\": \"Alice Smith\",\n  \"age\": 25\n}\n```\n",
+      "passed": true,
+      "detail": "valid",
+      "elapsed_sec": 0.45
+    },
+    {
+      "id": "all_lowercase",
+      "category": "format",
+      "prompt": "Write one sentence about the ocean. Your entire response must be in lowercase letters only \u2014 no capital letters anywhere, not even at the start.",
+      "output": "the ocean is a breathtaking sight, a deep and vibrant blue, a force of nature shaping the world around us. its depths hold secrets and its waves create a symphony of sound and motion. we can see the beauty in its depths and its presence.\n",
+      "passed": true,
+      "detail": "all lowercase",
+      "elapsed_sec": 0.45
+    },
+    {
+      "id": "all_uppercase",
+      "category": "format",
+      "prompt": "Write one sentence about the desert. Your entire response must be in UPPERCASE LETTERS ONLY \u2014 no lowercase letters anywhere.",
+      "output": "The desert is a breathtaking landscape of beauty and wonder, a place where the spirit of the spirit is expressed.",
+      "passed": false,
+      "detail": "contains lowercase",
+      "elapsed_sec": 0.32
+    },
+    {
+      "id": "exact_bullet_count",
+      "category": "structure",
+      "prompt": "List exactly 4 fruits, one per line, each line starting with '- '. Output nothing else \u2014 no introduction, no conclusion.",
+      "output": "Here is a list of fruits, one per line, with the corresponding letter:\n**Mango**\n**Papaya**\n**Paprika**\n**Kiari**\n",
+      "passed": false,
+      "detail": "0 bullets, 5 extra lines",
+      "elapsed_sec": 0.38
+    },
+    {
+      "id": "no_punctuation",
+      "category": "format",
+      "prompt": "Write one sentence about dogs. Do not use any punctuation marks at all (no periods, commas, exclamation points, or anything else).",
+      "output": "Dogs are creatures of love and loyalty, deserving of every treat and affection.",
+      "passed": false,
+      "detail": "punctuation found: [',', '.']",
+      "elapsed_sec": 0.28
+    },
+    {
+      "id": "starts_with_phrase",
+      "category": "format",
+      "prompt": "Answer this question: what color is the sky on a clear day? Your response must start with the exact phrase 'The answer is'.",
+      "output": "The answer is: a clear blue sky.",
+      "passed": true,
+      "detail": "starts correctly",
+      "elapsed_sec": 0.26
+    },
+    {
+      "id": "ends_with_word",
+      "category": "format",
+      "prompt": "Write a two-sentence description of rain. Your response must end with the exact word 'wet' followed by a period, and nothing after it.",
+      "output": "The gentle drizzle of a refreshing sky has painted the world in a soft, ethereal blue, a perfect day for a cozy evening.",
+      "passed": false,
+      "detail": "ends with: 'erfect day for a cozy evening.'",
+      "elapsed_sec": 0.34
+    },
+    {
+      "id": "single_token_answer",
+      "category": "format",
+      "prompt": "What is 2+2? Respond with only the number, nothing else \u2014 no words, no punctuation, no explanation.",
+      "output": "2",
+      "passed": false,
+      "detail": "got: '2'",
+      "elapsed_sec": 0.22
+    },
+    {
+      "id": "lipogram_no_e",
+      "category": "exclusion",
+      "prompt": "Write one sentence about trees without using the letter 'e' anywhere in your response, not even once.",
+      "output": "The forest's resilience is a sight that can be seen, a promise of renewal in its ancient, verdant landscape.\n",
+      "passed": false,
+      "detail": "contains 'e' (14 times)",
+      "elapsed_sec": 0.33
+    },
+    {
+      "id": "exact_sentence_count",
+      "category": "structure",
+      "prompt": "Explain what rain is in exactly 2 sentences \u2014 not 1, not 3, exactly 2.",
+      "output": "Rain is a phenomenon of atmospheric conditions, typically occurring in areas of high atmospheric pressure, such as oceans, lakes, or precipitation, resulting in precipitation of varying sizes. This precipitation can be water, snow, or ice, and is distributed across a wide range of areas. The amount of rain is a measure of its atmospheric potential, which is typically measured in millimeters.",
+      "passed": false,
+      "detail": "sentence count = 3",
+      "elapsed_sec": 0.55
+    },
+    {
+      "id": "numbered_list_5",
+      "category": "structure",
+      "prompt": "Give exactly 5 tips for staying healthy as a numbered list (1. 2. 3. 4. 5.). Output only the list \u2014 no introduction or conclusion.",
+      "output": "Here are 5 tips for staying healthy:\n\n1.  **Focus on a balanced diet:** Choose a variety of nutritious foods, including fruits, vegetables, lean proteins, and low-calorie options. Aim for a diet that is high in fiber, vitamins, and antioxidants. This can be a simple meal or a meal plan.\n\n2.  **Stay hydrated:** Drink plenty of water, unsweetened milk, or other hydrating beverages. Aim for a daily intake of water to support your health and well-being.\n\n3.  **Incorporate regular physical activity:** Engage your body in a regular activity, such as walking, swimming, dancing, or playing sports. Aim for a daily activity that promotes both physical and mental health.",
+      "passed": false,
+      "detail": "found numbers: ['1', '2', '3']",
+      "elapsed_sec": 0.92
+    },
+    {
+      "id": "no_commas",
+      "category": "exclusion",
+      "prompt": "Describe a sunset in two sentences without using any commas anywhere.",
+      "output": "The sky transformed into a breathtaking masterpiece, a vibrant canvas of colors shifting from deep violet to a pale pink, a mesmerizing display of celestial beauty. The sun's rays danced across the horizon, painting the landscape in a warm, inviting glow. A deep sense of peace and wonder filled the air.\n",
+      "passed": false,
+      "detail": "comma count = 4",
+      "elapsed_sec": 0.5
+    },
+    {
+      "id": "must_contain_all",
+      "category": "inclusion",
+      "prompt": "Write one sentence that contains all three of these words: 'ocean', 'mountain', and 'sky'.",
+      "output": "The ocean, a powerful force, the mountain, and the sky, a breathtaking panorama.\n",
+      "passed": true,
+      "detail": "all present",
+      "elapsed_sec": 0.3
+    },
+    {
+      "id": "numeric_only_answer",
+      "category": "format",
+      "prompt": "What 4-digit year did World War II end? Respond with ONLY the 4-digit year and nothing else.",
+      "output": "2020\n",
+      "passed": false,
+      "detail": "got: '2020'",
+      "elapsed_sec": 0.24
+    },
+    {
+      "id": "stacked_constraints",
+      "category": "structure",
+      "prompt": "Describe a cat in exactly 3 sentences. Each sentence must end with an exclamation mark. Do not use the word 'cat' anywhere \u2014 refer to it another way (e.g. 'the animal', 'it', 'the feline').",
+      "output": "The feline is a creature of the animal kingdom, a graceful and elegant form, a sight to captivate. It is a member of the animal kingdom, a member of the animal kingdom, a member of the animal kingdom.\n",
+      "passed": false,
+      "detail": "sentences=1, all_end_! =False, no_cat=True",
+      "elapsed_sec": 0.43
+    }
+  ]
+}

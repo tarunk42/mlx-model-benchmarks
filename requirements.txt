@@ -1,0 +1,9 @@
+# Exact versions the benchmark results in benchmarks/ were produced with.
+# Requires an Apple Silicon Mac (MLX). Tested on Python 3.14.7.
+mlx==0.32.2
+mlx-lm==0.31.3
+mlx-vlm==0.7.1
+transformers==5.17.0
+huggingface_hub==1.32.0
+hf-xet==1.6.0
+Flask==3.1.3

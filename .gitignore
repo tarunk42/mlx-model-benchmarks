@@ -1,0 +1,13 @@
+# Environment / downloaded model weights (recreated by the README setup steps)
+.venv/
+.hf_cache/
+
+# Runtime output
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store

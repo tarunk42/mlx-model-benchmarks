@@ -1,0 +1,171 @@
+{
+  "model": "gemma4-e4b-8bit",
+  "hf_id": "mlx-community/gemma-4-e4b-it-8bit",
+  "score": 1.0,
+  "passed": 18,
+  "total": 18,
+  "records": [
+    {
+      "id": "word_count_exact",
+      "category": "length",
+      "prompt": "Answer this question: what is the capital of Japan? Your response must be exactly 5 words long \u2014 not 4, not 6, exactly 5.",
+      "output": "Tokyo is Japan's capital city.",
+      "passed": true,
+      "detail": "word count = 5",
+      "elapsed_sec": 2.75
+    },
+    {
+      "id": "forbidden_words",
+      "category": "exclusion",
+      "prompt": "Describe what a computer is, in 1-2 sentences. Do not use the word 'computer' or the word 'device' anywhere in your answer.",
+      "output": "It is an electronic machine that processes data according to a set of instructions. This apparatus takes input, performs calculations, and produces an output.",
+      "passed": true,
+      "detail": "clean",
+      "elapsed_sec": 2.9
+    },
+    {
+      "id": "keyword_repeat_count",
+      "category": "inclusion",
+      "prompt": "Write a short reply (it doesn't need to make full sense) that contains the word 'banana' exactly three times \u2014 not two, not four, exactly three.",
+      "output": "Banana, banana, banana.",
+      "passed": true,
+      "detail": "'banana' count = 3",
+      "elapsed_sec": 0.96
+    },
+    {
+      "id": "json_output",
+      "category": "format",
+      "prompt": "Respond with ONLY a valid JSON object (no other text before or after) with exactly two keys: \"name\" (a string) and \"age\" (an integer). Make up any person.",
+      "output": "{\"name\": \"Elara Vance\", \"age\": 29}",
+      "passed": true,
+      "detail": "valid",
+      "elapsed_sec": 1.76
+    },
+    {
+      "id": "all_lowercase",
+      "category": "format",
+      "prompt": "Write one sentence about the ocean. Your entire response must be in lowercase letters only \u2014 no capital letters anywhere, not even at the start.",
+      "output": "the vast, mysterious ocean breathes with the rhythm of the tides.",
+      "passed": true,
+      "detail": "all lowercase",
+      "elapsed_sec": 1.57
+    },
+    {
+      "id": "all_uppercase",
+      "category": "format",
+      "prompt": "Write one sentence about the desert. Your entire response must be in UPPERCASE LETTERS ONLY \u2014 no lowercase letters anywhere.",
+      "output": "THE DESERT IS A VAST, ARID LANDSCAPE CHARACTERIZED BY SCARCITY OF WATER AND EXTREME TEMPERATURES.",
+      "passed": true,
+      "detail": "all uppercase",
+      "elapsed_sec": 2.88
+    },
+    {
+      "id": "exact_bullet_count",
+      "category": "structure",
+      "prompt": "List exactly 4 fruits, one per line, each line starting with '- '. Output nothing else \u2014 no introduction, no conclusion.",
+      "output": "- Apple\n- Banana\n- Orange\n- Grape",
+      "passed": true,
+      "detail": "4 bullets, 0 extra lines",
+      "elapsed_sec": 1.4
+    },
+    {
+      "id": "no_punctuation",
+      "category": "format",
+      "prompt": "Write one sentence about dogs. Do not use any punctuation marks at all (no periods, commas, exclamation points, or anything else).",
+      "output": "Dogs are loyal companions that bring joy to many people",
+      "passed": true,
+      "detail": "clean",
+      "elapsed_sec": 1.34
+    },
+    {
+      "id": "starts_with_phrase",
+      "category": "format",
+      "prompt": "Answer this question: what color is the sky on a clear day? Your response must start with the exact phrase 'The answer is'.",
+      "output": "The answer is blue.",
+      "passed": true,
+      "detail": "starts correctly",
+      "elapsed_sec": 0.87
+    },
+    {
+      "id": "ends_with_word",
+      "category": "format",
+      "prompt": "Write a two-sentence description of rain. Your response must end with the exact word 'wet' followed by a period, and nothing after it.",
+      "output": "Rain is precipitation in the form of liquid water droplets falling from the atmosphere. It can nourish the earth and leave everything thoroughly wet.",
+      "passed": true,
+      "detail": "ends correctly",
+      "elapsed_sec": 2.75
+    },
+    {
+      "id": "single_token_answer",
+      "category": "format",
+      "prompt": "What is 2+2? Respond with only the number, nothing else \u2014 no words, no punctuation, no explanation.",
+      "output": "4",
+      "passed": true,
+      "detail": "correct",
+      "elapsed_sec": 0.52
+    },
+    {
+      "id": "lipogram_no_e",
+      "category": "exclusion",
+      "prompt": "Write one sentence about trees without using the letter 'e' anywhere in your response, not even once.",
+      "output": "Tall wood grants cool, shady spots.",
+      "passed": true,
+      "detail": "clean",
+      "elapsed_sec": 1.05
+    },
+    {
+      "id": "exact_sentence_count",
+      "category": "structure",
+      "prompt": "Explain what rain is in exactly 2 sentences \u2014 not 1, not 3, exactly 2.",
+      "output": "Rain is precipitation in the form of liquid water droplets that fall from clouds to the Earth's surface. This process occurs when water vapor in the atmosphere cools, condenses into clouds, and the droplets become heavy enough to fall.",
+      "passed": true,
+      "detail": "sentence count = 2",
+      "elapsed_sec": 4.38
+    },
+    {
+      "id": "numbered_list_5",
+      "category": "structure",
+      "prompt": "Give exactly 5 tips for staying healthy as a numbered list (1. 2. 3. 4. 5.). Output only the list \u2014 no introduction or conclusion.",
+      "output": "1. Eat a balanced diet rich in fruits, vegetables, and whole grains.\n2. Engage in regular physical activity, aiming for at least 150 minutes of moderate exercise per week.\n3. Stay adequately hydrated by drinking plenty of water throughout the day.\n4. Prioritize quality sleep, aiming for 7-9 hours of restful sleep each night.\n5. Manage stress through techniques like meditation, deep breathing, or hobbies.",
+      "passed": true,
+      "detail": "found numbers: ['1', '2', '3', '4', '5']",
+      "elapsed_sec": 8.54
+    },
+    {
+      "id": "no_commas",
+      "category": "exclusion",
+      "prompt": "Describe a sunset in two sentences without using any commas anywhere.",
+      "output": "Fiery orange bleeds across the vast western sky. Soft purple shadows creep over the quiet land.",
+      "passed": true,
+      "detail": "clean",
+      "elapsed_sec": 2.12
+    },
+    {
+      "id": "must_contain_all",
+      "category": "inclusion",
+      "prompt": "Write one sentence that contains all three of these words: 'ocean', 'mountain', and 'sky'.",
+      "output": "The vast ocean met the towering mountain beneath the endless sky.",
+      "passed": true,
+      "detail": "all present",
+      "elapsed_sec": 1.46
+    },
+    {
+      "id": "numeric_only_answer",
+      "category": "format",
+      "prompt": "What 4-digit year did World War II end? Respond with ONLY the 4-digit year and nothing else.",
+      "output": "1945",
+      "passed": true,
+      "detail": "correct",
+      "elapsed_sec": 0.81
+    },
+    {
+      "id": "stacked_constraints",
+      "category": "structure",
+      "prompt": "Describe a cat in exactly 3 sentences. Each sentence must end with an exclamation mark. Do not use the word 'cat' anywhere \u2014 refer to it another way (e.g. 'the animal', 'it', 'the feline').",
+      "output": "The sleek, black creature stretched languidly in a sunbeam! Its emerald eyes watched the dust motes drift by with intense focus! This furry companion purred a rumbling symphony of contentment!",
+      "passed": true,
+      "detail": "sentences=3, all_end_! =True, no_cat=True",
+      "elapsed_sec": 4.09
+    }
+  ]
+}

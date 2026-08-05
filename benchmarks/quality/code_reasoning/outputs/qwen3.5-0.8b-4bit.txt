@@ -1,0 +1,53 @@
+You are a senior backend engineer. A production Python service processes incoming webhook events from a payment provider. The service currently has a race condition: two webhook deliveries for the same event ID can be processed concurrently, occasionally causing a customer to be charged twice because the idempotency check (a SELECT then INSERT into a Postgres table) is not atomic.
+
+1. Explain precisely why the current SELECT-then-INSERT pattern is racy under concurrent requests.
+2. Propose a concrete fix using Postgres primitives (mention the exact SQL/constraint you'd use), and explain why it closes the race.
+3. Write a short Python function (using psycopg2 or similar) implementing the fixed idempotent webhook handler, including how you'd handle the case where the insert fails due to a duplicate.
+4. Discuss one trade-off of your approach (e.g. performance, lock contention, or schema migration risk) and how you'd mitigate it.
+
+Be precise and technically correct. Keep the whole answer under 500 words.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+
+Prefill:   0%|          | 0/224 [00:00<?, ?tok/s]Prefill: 100%|█████████▉| 223/224 [00:00<00:00, 896.79tok/s]Prefill: 100%|█████████▉| 223/224 [00:00<00:00, 895.02tok/s]
+### 1. Why the current pattern is racy
+The race condition arises because the `SELECT` retrieves a unique `event_id` from the database, but the `INSERT` happens immediately after. If two concurrent requests arrive with the same `event_id`, the database engine executes the `INSERT` twice. Since the `INSERT` is atomic, the second request overwrites the first one, resulting in a duplicate key error and a customer being charged twice. The `SELECT` is necessary to ensure uniqueness, but it is not atomic with the `INSERT`, creating a window of time where the transaction is in an inconsistent state.
+
+### 2. Proposed fix using Postgres primitives
+To resolve this, we should use a **PostgreSQL `NOT NULL` constraint** on the `event_id` column in the `webhooks` table. This ensures that no two rows can have the same value, making the `INSERT` atomic.
+
+```sql
+ALTER TABLE webhooks 
+    CONSTRAINT webhooks_event_id_not_null UNIQUE (event_id);
+```
+
+By enforcing uniqueness, the database will reject duplicate inserts, ensuring the transaction is either fully committed or fully rolled back, thereby eliminating the race condition.
+
+### 3. Python implementation using psycopg2
+```python
+import psycopg2
+from datetime import datetime
+
+def process_webhook(event_id):
+    try:
+        # Attempt to insert the webhook record
+        conn = psycopg2.connect("postgresql://user:pass@host:5432/db_name")
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO webhooks (event_id) VALUES (%s)", (event_id,))
+        cursor.commit()
+        conn.close()
+        return event_id
+    except Exception as e:
+        # Handle duplicate key error gracefully
+        return None
+```
+
+### 4. Trade-off discussion
+A significant trade-off is **performance vs. consistency**. Enforcing a `NOT NULL` constraint on the `event_id` column significantly reduces the number of unique values in the database, which can lead to higher lock contention during concurrent writes. To mitigate this, we can implement a **database-level deduplication strategy** (e.g., using Redis or a distributed hash table) to cache the `event_id` and only re-verify it on the next request, or implement a **distributed lock** to grant exclusive access to the `webhooks` table during the `INSERT` phase.
+
+### Summary
+The original approach failed because the `SELECT` was non-atomic with the `INSERT`. The fix is to enforce uniqueness via a `NOT NULL` constraint, ensuring atomicity. The Python implementation uses `psycopg2` to insert the record, and the trade-off is addressed by adding deduplication logic to handle the performance impact of the constraint.
+==========

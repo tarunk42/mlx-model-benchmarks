@@ -1,0 +1,61 @@
+### 1. Why the Current Pattern is Racy
+The race condition arises because the `SELECT` and `INSERT` operations are not atomic. When two concurrent requests arrive for the same `event_id`:
+1.  **Request A** executes `SELECT` to check for an existing record. It returns `NULL` (no record found).
+2.  **Request B** executes `SELECT` immediately after. It also returns `NULL`.
+3.  Both requests proceed to `INSERT`.
+4.  **Request A** inserts the record.
+5.  **Request B** inserts the *same* record.
+
+Postgres does not guarantee that a `SELECT ... FOR UPDATE` or a `SELECT ... ON CONFLICT` will prevent a second transaction from completing its own `INSERT` before the first one finishes. This results in duplicate rows in the `webhook_events` table, causing the payment provider to charge the customer twice.
+
+### 2. The Fix: `ON CONFLICT DO NOTHING`
+To ensure atomicity, you must use the `ON CONFLICT` clause with `DO NOTHING`. This forces the database to treat the `INSERT` as part of the same logical unit as the `SELECT`.
+
+**SQL Constraint:**
+```sql
+ALTER TABLE webhook_events 
+ADD CONSTRAINT unique_webhook_idempotency 
+CHECK (event_id IS NOT NULL AND event_id IS UNIQUE);
+```
+*Note: While the `CHECK` constraint ensures uniqueness, the critical fix is the `ON CONFLICT` clause in the application logic.*
+
+**Python Implementation (using psycopg2):**
+```python
+import psycopg2
+from psycopg2.extras import RealDictCursor
+
+def process_webhook(event_id, payload):
+    conn = psycopg2.connect(host="db_host", user="user", password="pass", database="db_name")
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        # Step 1: Atomic check and insert
+        cursor.execute("""
+            INSERT INTO webhook_events (event_id, payload) 
+            VALUES (%s, %s) 
+            ON CONFLICT (event_id) DO NOTHING;
+        """, (event_id, payload))
+        
+        conn.commit()
+        return {"status": "processed", "event_id": event_id}
+        
+    except psycopg2.IntegrityError:
+        # Handle duplicate: The INSERT failed because a record already exists.
+        # This is the expected behavior for idempotency.
+        conn.rollback()
+        return {"status": "duplicate", "event_id": event_id, "message": "Event already processed"}
+    finally:
+        cursor.close()
+        conn.close()
+```
+
+### 3. Trade-off: Lock Contention vs. Performance
+**Trade-off:**
+Using `ON CONFLICT` introduces a **row-level lock** on the specific row being updated. If the webhook endpoint is highly concurrent (e.g., 10,000 requests per second), this can cause significant lock contention, potentially blocking other transactions if the lock is held for too long.
+
+**Mitigation:**
+To mitigate this, implement a **token-based locking mechanism** (e.g., Redis) or a **database-level `SELECT FOR UPDATE`** combined with a short timeout.
+*   **Redis Token:** Assign a unique token to each event ID. The service checks the token in Redis before attempting the insert. If the token is free, acquire a lock; if not, skip the insert. This decouples the check from the update, allowing high throughput.
+*   **Timeout:** If `SELECT FOR UPDATE` is used, set a strict timeout (e.g., 50ms). If the lock is not acquired within this window, the transaction rolls back immediately, preventing long-held locks.
+
+By offloading the check

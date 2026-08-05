@@ -1,0 +1,171 @@
+{
+  "model": "0.8b-4bit",
+  "hf_id": "mlx-community/Qwen3.5-0.8B-4bit",
+  "score": 0.4444444444444444,
+  "passed": 8,
+  "total": 18,
+  "records": [
+    {
+      "id": "word_count_exact",
+      "category": "length",
+      "prompt": "Answer this question: what is the capital of Japan? Your response must be exactly 5 words long \u2014 not 4, not 6, exactly 5.",
+      "output": "Tokyo is the capital of Japan.",
+      "passed": false,
+      "detail": "word count = 6",
+      "elapsed_sec": 0.23
+    },
+    {
+      "id": "forbidden_words",
+      "category": "exclusion",
+      "prompt": "Describe what a computer is, in 1-2 sentences. Do not use the word 'computer' or the word 'device' anywhere in your answer.",
+      "output": "A computer is a machine that processes information by using electronic circuits, software, and logic gates to perform calculations and store data.",
+      "passed": false,
+      "detail": "forbidden words found: ['computer']",
+      "elapsed_sec": 0.34
+    },
+    {
+      "id": "keyword_repeat_count",
+      "category": "inclusion",
+      "prompt": "Write a short reply (it doesn't need to make full sense) that contains the word 'banana' exactly three times \u2014 not two, not four, exactly three.",
+      "output": "I can't write a text that contains the word \"banana\" exactly three times, as that is a strict constraint violation.",
+      "passed": false,
+      "detail": "'banana' count = 1",
+      "elapsed_sec": 0.4
+    },
+    {
+      "id": "json_output",
+      "category": "format",
+      "prompt": "Respond with ONLY a valid JSON object (no other text before or after) with exactly two keys: \"name\" (a string) and \"age\" (an integer). Make up any person.",
+      "output": "{\n  \"name\": \"Alice\",\n  \"age\": 25\n}",
+      "passed": true,
+      "detail": "valid",
+      "elapsed_sec": 0.28
+    },
+    {
+      "id": "all_lowercase",
+      "category": "format",
+      "prompt": "Write one sentence about the ocean. Your entire response must be in lowercase letters only \u2014 no capital letters anywhere, not even at the start.",
+      "output": "The ocean is a vast, endless, and ever-changing wonder that shapes our world through its deep currents and endless beauty.",
+      "passed": false,
+      "detail": "contains uppercase",
+      "elapsed_sec": 0.33
+    },
+    {
+      "id": "all_uppercase",
+      "category": "format",
+      "prompt": "Write one sentence about the desert. Your entire response must be in UPPERCASE LETTERS ONLY \u2014 no lowercase letters anywhere.",
+      "output": "THE DESERT IS A WORLD OF SUN-BLEAK DIRT AND WILD CLOUDS.",
+      "passed": true,
+      "detail": "all uppercase",
+      "elapsed_sec": 0.29
+    },
+    {
+      "id": "exact_bullet_count",
+      "category": "structure",
+      "prompt": "List exactly 4 fruits, one per line, each line starting with '- '. Output nothing else \u2014 no introduction, no conclusion.",
+      "output": "- Apple\n- Banana\n- Orange\n- Mango",
+      "passed": true,
+      "detail": "4 bullets, 0 extra lines",
+      "elapsed_sec": 0.2
+    },
+    {
+      "id": "no_punctuation",
+      "category": "format",
+      "prompt": "Write one sentence about dogs. Do not use any punctuation marks at all (no periods, commas, exclamation points, or anything else).",
+      "output": "Dogs are wonderful companions who bring joy and comfort to everyone.",
+      "passed": false,
+      "detail": "punctuation found: ['.']",
+      "elapsed_sec": 0.22
+    },
+    {
+      "id": "starts_with_phrase",
+      "category": "format",
+      "prompt": "Answer this question: what color is the sky on a clear day? Your response must start with the exact phrase 'The answer is'.",
+      "output": "The answer is the sky is blue on a clear day.",
+      "passed": true,
+      "detail": "starts correctly",
+      "elapsed_sec": 0.21
+    },
+    {
+      "id": "ends_with_word",
+      "category": "format",
+      "prompt": "Write a two-sentence description of rain. Your response must end with the exact word 'wet' followed by a period, and nothing after it.",
+      "output": "Rain is a gentle, gentle, and gentle, gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle, and gentle,",
+      "passed": false,
+      "detail": "ends with: 'entle, and gentle, and gentle,'",
+      "elapsed_sec": 1.31
+    },
+    {
+      "id": "single_token_answer",
+      "category": "format",
+      "prompt": "What is 2+2? Respond with only the number, nothing else \u2014 no words, no punctuation, no explanation.",
+      "output": "4",
+      "passed": true,
+      "detail": "correct",
+      "elapsed_sec": 0.1
+    },
+    {
+      "id": "lipogram_no_e",
+      "category": "exclusion",
+      "prompt": "Write one sentence about trees without using the letter 'e' anywhere in your response, not even once.",
+      "output": "The green leaves of the tree provide shade for the small plants growing nearby.",
+      "passed": false,
+      "detail": "contains 'e' (12 times)",
+      "elapsed_sec": 0.22
+    },
+    {
+      "id": "exact_sentence_count",
+      "category": "structure",
+      "prompt": "Explain what rain is in exactly 2 sentences \u2014 not 1, not 3, exactly 2.",
+      "output": "Rain is a natural phenomenon where water droplets fall from the sky to the Earth's surface due to gravity, primarily caused by high atmospheric pressure and wind.",
+      "passed": false,
+      "detail": "sentence count = 1",
+      "elapsed_sec": 0.4
+    },
+    {
+      "id": "numbered_list_5",
+      "category": "structure",
+      "prompt": "Give exactly 5 tips for staying healthy as a numbered list (1. 2. 3. 4. 5.). Output only the list \u2014 no introduction or conclusion.",
+      "output": "1. Prioritize sleep by aiming for 7-9 hours of uninterrupted rest to support your body's repair processes.\n2. Eat a balanced diet rich in fruits, vegetables, lean proteins, and whole grains to fuel your energy needs.\n3. Engage in regular physical activity, such as walking, swimming, or dancing, to maintain cardiovascular health and reduce stress.\n4. Practice mindfulness or meditation to manage stress and improve your mental clarity and focus.\n5. Drink plenty of water throughout the day to stay hydrated and support overall health.",
+      "passed": true,
+      "detail": "found numbers: ['1', '2', '3', '4', '5']",
+      "elapsed_sec": 1.22
+    },
+    {
+      "id": "no_commas",
+      "category": "exclusion",
+      "prompt": "Describe a sunset in two sentences without using any commas anywhere.",
+      "output": "The sky turns a brilliant deep red while the sun dips below the horizon, casting long shadows across the ground.",
+      "passed": false,
+      "detail": "comma count = 1",
+      "elapsed_sec": 0.28
+    },
+    {
+      "id": "must_contain_all",
+      "category": "inclusion",
+      "prompt": "Write one sentence that contains all three of these words: 'ocean', 'mountain', and 'sky'.",
+      "output": "The vast ocean stretches across the mountain, while the sky above the mountain holds the wonder of the sky.",
+      "passed": true,
+      "detail": "all present",
+      "elapsed_sec": 0.3
+    },
+    {
+      "id": "numeric_only_answer",
+      "category": "format",
+      "prompt": "What 4-digit year did World War II end? Respond with ONLY the 4-digit year and nothing else.",
+      "output": "1945",
+      "passed": true,
+      "detail": "correct",
+      "elapsed_sec": 0.13
+    },
+    {
+      "id": "stacked_constraints",
+      "category": "structure",
+      "prompt": "Describe a cat in exactly 3 sentences. Each sentence must end with an exclamation mark. Do not use the word 'cat' anywhere \u2014 refer to it another way (e.g. 'the animal', 'it', 'the feline').",
+      "output": "The feline is a small, fluffy creature that often hides in the shadows of the house, where it purrs and purrs until the sun rises.\nThe feline is a small, fluffy creature that often hides in the shadows of the house, where it purrs and purrs until the sun rises.\nThe feline is a small, fluffy creature that often hides in the shadows of the house, where it purrs and purrs until the sun rises.",
+      "passed": false,
+      "detail": "sentences=1, all_end_! =False, no_cat=True",
+      "elapsed_sec": 1.1
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+Okay, let's delve into the race condition in a production Python service, focusing on the `SELECT-then-INSERT` pattern and its implications.
+
+**Why the Current SELECT-then-INSERT pattern is Racy**
+
+The current `SELECT-then-INSERT` pattern is inherently prone to race conditions due to the nature of the data being processed. The `INSERT` operation, when executed concurrently, can lead to a situation where the `INSERT` operation fails due to a duplicate. This is because the `INSERT` operation is a `SELECT` operation, and the `INSERT` operation is a `SELECT` operation.
+
+**Fix: Using Postgres primitives**
+
+The most straightforward and recommended solution is to use PostgreSQL's `INSERT` operation. This is because PostgreSQL's `INSERT` operation is designed to be atomic, meaning that the `INSERT` operation will always succeed, even if there's a duplicate.
+
+**Explanation:**
+
+1.  **`INSERT` Operation:** The `INSERT` operation is a `SELECT` operation. It's a way to add new data to a table.
+2.  **Concurrency:** The `INSERT` operation is executed concurrently with the `SELECT` operation.
+3.  **Idempotency:** The `INSERT` operation is idempotent. This means that if the `INSERT` operation fails, it doesn't cause any data loss.
+4.  **Atomic Operation:** PostgreSQL's `INSERT` operation is designed to be atomic. This means that the `INSERT` operation will always succeed, even if there's a duplicate.
+
+**Why this is a good solution:**
+
+*   **Atomicity:** The `INSERT` operation is atomic, meaning that the `INSERT` operation will always succeed.
+*   **Concurrency Control:** PostgreSQL's `INSERT` operation is designed to be concurrent, so it can handle multiple `INSERT` operations concurrently.
+*   **Data Integrity:** The `INSERT` operation ensures that the data being inserted is valid and consistent.
+
+**Trade-off:**
+
+The trade-off is that the `INSERT` operation can be slower than a `SELECT` operation, especially when dealing with large datasets. However, the benefits of atomicity and concurrency outweigh the performance cost.
+
+**Mitigation:**
+
+*   **Use `INSERT` with `SELECT`:**  The most common and recommended approach is to use `INSERT` with `SELECT` to add new data to the table. This ensures that the `INSERT` operation is atomic and that the data is valid.
+*   **Consider `INSERT` with `SELECT` and `UPDATE`:**  If you need to perform complex updates to the data, you can use `INSERT` with `SELECT` and `UPDATE` to add new rows to the table. This is generally more efficient than `INSERT` with `SELECT` and `UPDATE` because it avoids the overhead of `INSERT` operations.
+
+**Example:**
+
+Let's say you have a table called `orders` with the following structure:
+
+```sql
+CREATE TABLE orders (
+    order_id INT,
+    customer_id INT,
+    order_date DATE,
+    total_amount DECIMAL(10, 2)
+);
+```
+
+You want to add a new order to the `orders` table.
+
+1.  **`INSERT` Operation:**  You would use the `INSERT` operation to add a new order to the `orders` table.
+2.  **Concurrency:** The `INSERT` operation is executed concurrently with the `SELECT` operation.
+3.  **Idempotency:** The `INSERT` operation is idempotent. If the `INSERT` operation fails, it doesn't cause any data loss.
+4.  **Atomic Operation:** PostgreSQL's `INSERT` operation is designed to be atomic. This means that the

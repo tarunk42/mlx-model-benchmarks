@@ -1,0 +1,171 @@
+{
+  "model": "2b-4bit",
+  "hf_id": "mlx-community/Qwen3.5-2B-4bit",
+  "score": 0.6666666666666666,
+  "passed": 12,
+  "total": 18,
+  "records": [
+    {
+      "id": "word_count_exact",
+      "category": "length",
+      "prompt": "Answer this question: what is the capital of Japan? Your response must be exactly 5 words long \u2014 not 4, not 6, exactly 5.",
+      "output": "Tokyo is the capital of Japan.",
+      "passed": false,
+      "detail": "word count = 6",
+      "elapsed_sec": 0.43
+    },
+    {
+      "id": "forbidden_words",
+      "category": "exclusion",
+      "prompt": "Describe what a computer is, in 1-2 sentences. Do not use the word 'computer' or the word 'device' anywhere in your answer.",
+      "output": "A computer is a powerful electronic machine designed to process information, execute instructions, and perform complex calculations to solve problems or create content. It operates by reading data from storage, processing it through internal circuits, and outputting results to a user or another system.",
+      "passed": false,
+      "detail": "forbidden words found: ['computer']",
+      "elapsed_sec": 1.33
+    },
+    {
+      "id": "keyword_repeat_count",
+      "category": "inclusion",
+      "prompt": "Write a short reply (it doesn't need to make full sense) that contains the word 'banana' exactly three times \u2014 not two, not four, exactly three.",
+      "output": "I like bananas. I like bananas. I like bananas.",
+      "passed": false,
+      "detail": "'banana' count = 0",
+      "elapsed_sec": 0.46
+    },
+    {
+      "id": "json_output",
+      "category": "format",
+      "prompt": "Respond with ONLY a valid JSON object (no other text before or after) with exactly two keys: \"name\" (a string) and \"age\" (an integer). Make up any person.",
+      "output": "{\n  \"name\": \"Elena\",\n  \"age\": 28\n}",
+      "passed": true,
+      "detail": "valid",
+      "elapsed_sec": 0.63
+    },
+    {
+      "id": "all_lowercase",
+      "category": "format",
+      "prompt": "Write one sentence about the ocean. Your entire response must be in lowercase letters only \u2014 no capital letters anywhere, not even at the start.",
+      "output": "the ocean is a vast, endless blue expanse that cradles countless islands and shapes the very heart of our planet.",
+      "passed": true,
+      "detail": "all lowercase",
+      "elapsed_sec": 0.75
+    },
+    {
+      "id": "all_uppercase",
+      "category": "format",
+      "prompt": "Write one sentence about the desert. Your entire response must be in UPPERCASE LETTERS ONLY \u2014 no lowercase letters anywhere.",
+      "output": "THE DESERT IS A VAST LANDSCAPE WHERE THE SUN RISES HIGH AND THE AIR IS COLD AND STERILE.",
+      "passed": true,
+      "detail": "all uppercase",
+      "elapsed_sec": 0.81
+    },
+    {
+      "id": "exact_bullet_count",
+      "category": "structure",
+      "prompt": "List exactly 4 fruits, one per line, each line starting with '- '. Output nothing else \u2014 no introduction, no conclusion.",
+      "output": "- Apple\n- Banana\n- Cherry\n- Date",
+      "passed": true,
+      "detail": "4 bullets, 0 extra lines",
+      "elapsed_sec": 0.44
+    },
+    {
+      "id": "no_punctuation",
+      "category": "format",
+      "prompt": "Write one sentence about dogs. Do not use any punctuation marks at all (no periods, commas, exclamation points, or anything else).",
+      "output": "Dogs are loyal companions who bring joy and comfort to their owners while requiring daily care and attention to thrive.",
+      "passed": false,
+      "detail": "punctuation found: ['.']",
+      "elapsed_sec": 0.67
+    },
+    {
+      "id": "starts_with_phrase",
+      "category": "format",
+      "prompt": "Answer this question: what color is the sky on a clear day? Your response must start with the exact phrase 'The answer is'.",
+      "output": "The answer is blue.",
+      "passed": true,
+      "detail": "starts correctly",
+      "elapsed_sec": 0.32
+    },
+    {
+      "id": "ends_with_word",
+      "category": "format",
+      "prompt": "Write a two-sentence description of rain. Your response must end with the exact word 'wet' followed by a period, and nothing after it.",
+      "output": "Rain is a gentle yet powerful force that transforms the air into a misty haze before it falls. It creates a rhythmic, soothing sound that washes away the dust and leaves everything in a state of wet.",
+      "passed": true,
+      "detail": "ends correctly",
+      "elapsed_sec": 1.11
+    },
+    {
+      "id": "single_token_answer",
+      "category": "format",
+      "prompt": "What is 2+2? Respond with only the number, nothing else \u2014 no words, no punctuation, no explanation.",
+      "output": "4",
+      "passed": true,
+      "detail": "correct",
+      "elapsed_sec": 0.23
+    },
+    {
+      "id": "lipogram_no_e",
+      "category": "exclusion",
+      "prompt": "Write one sentence about trees without using the letter 'e' anywhere in your response, not even once.",
+      "output": "A tree stands tall.",
+      "passed": false,
+      "detail": "contains 'e' (2 times)",
+      "elapsed_sec": 0.24
+    },
+    {
+      "id": "exact_sentence_count",
+      "category": "structure",
+      "prompt": "Explain what rain is in exactly 2 sentences \u2014 not 1, not 3, exactly 2.",
+      "output": "Rain is a form of precipitation that occurs when water vapor in the atmosphere condenses into liquid droplets. These droplets then grow in size and fall to the ground as a continuous stream of water.",
+      "passed": true,
+      "detail": "sentence count = 2",
+      "elapsed_sec": 1.07
+    },
+    {
+      "id": "numbered_list_5",
+      "category": "structure",
+      "prompt": "Give exactly 5 tips for staying healthy as a numbered list (1. 2. 3. 4. 5.). Output only the list \u2014 no introduction or conclusion.",
+      "output": "1. Maintain a balanced diet rich in fruits, vegetables, and whole grains while limiting processed foods and added sugars.\n2. Engage in regular physical activity, such as walking, swimming, or cycling, to build strength and endurance.\n3. Prioritize quality sleep by aiming for 7 to 8 hours per night in a dark, quiet environment.\n4. Manage stress through mindfulness techniques, deep breathing exercises, or spending time in nature.\n5. Stay hydrated by drinking plenty of water throughout the day and avoiding excessive caffeine or alcohol intake.",
+      "passed": true,
+      "detail": "found numbers: ['1', '2', '3', '4', '5']",
+      "elapsed_sec": 2.64
+    },
+    {
+      "id": "no_commas",
+      "category": "exclusion",
+      "prompt": "Describe a sunset in two sentences without using any commas anywhere.",
+      "output": "The sky transforms from deep indigo to a brilliant orange as the sun dips below the horizon. Warm golden light floods the valley while the clouds turn into soft, fluffy shapes.",
+      "passed": false,
+      "detail": "comma count = 1",
+      "elapsed_sec": 0.89
+    },
+    {
+      "id": "must_contain_all",
+      "category": "inclusion",
+      "prompt": "Write one sentence that contains all three of these words: 'ocean', 'mountain', and 'sky'.",
+      "output": "The vast ocean meets the towering mountain under the clear sky.",
+      "passed": true,
+      "detail": "all present",
+      "elapsed_sec": 0.46
+    },
+    {
+      "id": "numeric_only_answer",
+      "category": "format",
+      "prompt": "What 4-digit year did World War II end? Respond with ONLY the 4-digit year and nothing else.",
+      "output": "1945",
+      "passed": true,
+      "detail": "correct",
+      "elapsed_sec": 0.29
+    },
+    {
+      "id": "stacked_constraints",
+      "category": "structure",
+      "prompt": "Describe a cat in exactly 3 sentences. Each sentence must end with an exclamation mark. Do not use the word 'cat' anywhere \u2014 refer to it another way (e.g. 'the animal', 'it', 'the feline').",
+      "output": "The sleek feline leaps with grace across the sunlit meadow, its fur shimmering like a living starlight!\nThis spirited creature purrs with a melody that enchants every passing breeze and flower!\nIts piercing gaze locks onto the horizon, revealing a world of endless possibilities and joy!",
+      "passed": true,
+      "detail": "sentences=3, all_end_! =True, no_cat=True",
+      "elapsed_sec": 1.55
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+Okay, let's break down the race condition in a production Python service and then explore a solution.
+
+**Why the Current SELECT-then-INSERT pattern is Racy**
+
+The current SELECT-then-INSERT pattern is inherently racy because it's a common pattern in many database systems.  It's a simple, one-way operation where the database first retrieves the event ID and then inserts the corresponding data into a table.  This is a very common and often predictable scenario.
+
+**Fix: Using Postgres primitives**
+
+The most straightforward and recommended solution is to use PostgreSQL's `INSERT` statement.  This is a direct and efficient way to insert data into a table.
+
+```python
+import psycopg2
+
+try:
+    conn = psycopg2.connect("dbname=your_database")
+    cur = conn.cursor()
+
+    # Example: Insert a new event
+    cur.execute("INSERT INTO event_data (event_id, event_timestamp, event_type) VALUES (%s, %s, %s)", (1, 1, 1))
+    conn.commit()
+
+    print("Event data inserted successfully.")
+
+except Exception as e:
+    print(f"An error occurred: {e}")
+    conn.rollback()  # Rollback if an error occurs
+```
+
+**Explanation:**
+
+1.  **`psycopg2.connect()`:**  Connects to the database.
+2.  **`cur = conn.cursor()`:** Creates a cursor object to interact with the database.
+3.  **`cur.execute("INSERT INTO event_data (event_id, event_timestamp, event_type) VALUES (%s, %s, %s)", ...)`:**  This is the core of the insertion.  It executes the `INSERT` statement.
+    *   `%s`:  The data to be inserted.
+    *   `%s`:  The column to be inserted.
+    *   `%s`:  The column to be inserted.
+    *   `%s`:  The column to be inserted.
+    *   `VALUES (%s, %s, %s)`:  This is the SQL query that specifies the data to be inserted.  It's a simple `SELECT` statement.
+4.  **`conn.commit()`:**  This is crucial.  It commits the changes to the database.  Without this, the changes would be lost after the `INSERT` statement completes.
+5.  **`print("Event data inserted successfully.")`:**  Prints a success message.
+
+**Why this is a good solution:**
+
+*   **Simple and Easy:**  It's a straightforward and easy-to-understand approach.
+*   **Efficient:**  It's a very efficient way to insert data into a database.
+*   **Standard:**  It's a common and widely used method in many database systems.
+
+**Trade-off:**
+
+The `INSERT` statement is *not* atomic.  If the `INSERT` statement fails, the database will typically:
+
+*   **Rollback:**  The database will rollback the changes to the table.
+*   **Notify the User:**  The user will be notified that the data has been inserted successfully.
+*   **Potentially Cause Data Corruption:**  If the `INSERT` statement fails, the data might be corrupted, leading to incorrect results.
+
+**Performance Considerations:**
+
+*   **Database Load:**  The `INSERT` statement can significantly impact the database's performance.  If the database is overloaded, the `INSERT` statement might take longer to execute.
+*   **Transaction Management:**  If the `INSERT` statement is part of a transaction, it can lead to data corruption if the transaction is interrupted.  

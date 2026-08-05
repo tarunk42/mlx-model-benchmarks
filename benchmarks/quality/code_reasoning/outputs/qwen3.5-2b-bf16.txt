@@ -1,0 +1,67 @@
+### 1. Why the Current Pattern is Racy
+The race condition arises because the `SELECT` and `INSERT` operations are not atomic. When two concurrent requests arrive for the same `event_id`:
+1.  **Request A** executes `SELECT event_id = ?`. It returns `NULL` (no record exists).
+2.  **Request B** executes `SELECT event_id = ?`. It also returns `NULL`.
+3.  **Request A** proceeds to `INSERT` and successfully creates the row.
+4.  **Request B** proceeds to `INSERT` and overwrites the row created by Request A.
+
+Since the `INSERT` statement lacks an `ON CONFLICT DO NOTHING` clause, the second request overwrites the first, resulting in a duplicate payment.
+
+### 2. The Fix: `ON CONFLICT DO NOTHING`
+To resolve this, you must enforce an **exclusive lock** on the `event_id` column at the database level. By adding the `ON CONFLICT DO NOTHING` clause to the `INSERT` statement, Postgres ensures that if a row with the same `event_id` already exists, the `INSERT` is aborted without raising an error.
+
+**SQL Constraint:**
+```sql
+ALTER TABLE payments 
+ADD CONSTRAINT unique_event_id 
+CHECK (event_id IS NOT NULL AND event_id IS UNIQUE);
+```
+*Note: While a `UNIQUE` constraint is sufficient, the `CHECK` constraint explicitly enforces uniqueness and nullability, preventing accidental duplicates even if the database version changes.*
+
+### 3. Python Implementation
+Here is a robust handler using `psycopg2` that implements this logic:
+
+```python
+import psycopg2
+from psycopg2.extras import RealDictCursor
+
+def process_webhook(conn, event_id, payload):
+    """
+    Processes a webhook event idempotently.
+    Returns True if successful, False if duplicate.
+    """
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            # Step 1: Check for existing record
+            cur.execute("SELECT id FROM payments WHERE event_id = %s", (event_id,))
+            existing = cur.fetchone()
+            
+            if existing:
+                # Step 2: Handle duplicate (return False)
+                print(f"Duplicate event_id {event_id} detected.")
+                return False
+
+            # Step 3: Insert new record
+            cur.execute("""
+                INSERT INTO payments (event_id, amount, status, timestamp)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (event_id) DO NOTHING
+            """, (event_id, payload.get('amount'), payload.get('status'), payload.get('timestamp')))
+            
+            conn.commit()
+            return True
+
+    except Exception as e:
+        print(f"Database error: {e}")
+        return False
+```
+
+### 4. Trade-off and Mitigation
+**Trade-off:**
+The primary trade-off is **performance**. The `ON CONFLICT` clause forces the database to acquire an exclusive lock on the `event_id` row for the duration of the transaction. In high-throughput scenarios with massive volumes of duplicate events, this can introduce significant latency and lock contention, potentially causing the database to become a bottleneck.
+
+**Mitigation:**
+To mitigate this, you should:
+1.  **Implement a Client-Side Cache:** Before sending the webhook, store the `event_id` in a Redis cache (or similar) keyed by `event_id`. If the cache exists, skip the database lookup entirely. This eliminates the lock contention for the vast majority of requests.
+2.  **Batching:** If the service can tolerate a brief delay, batch similar events together to reduce the frequency of individual lock acquisitions.
+3. 

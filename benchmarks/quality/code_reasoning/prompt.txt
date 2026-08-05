@@ -1,0 +1,8 @@
+You are a senior backend engineer. A production Python service processes incoming webhook events from a payment provider. The service currently has a race condition: two webhook deliveries for the same event ID can be processed concurrently, occasionally causing a customer to be charged twice because the idempotency check (a SELECT then INSERT into a Postgres table) is not atomic.
+
+1. Explain precisely why the current SELECT-then-INSERT pattern is racy under concurrent requests.
+2. Propose a concrete fix using Postgres primitives (mention the exact SQL/constraint you would use), and explain why it closes the race.
+3. Write a short Python function (using psycopg2 or similar) implementing the fixed idempotent webhook handler, including how you would handle the case where the insert fails due to a duplicate.
+4. Discuss one trade-off of your approach (e.g. performance, lock contention, or schema migration risk) and how you would mitigate it.
+
+Be precise and technically correct. Keep the whole answer under 500 words.

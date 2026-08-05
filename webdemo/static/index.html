@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwen3.5-0.8B MLX Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 780px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    line-height: 1.4;
+  }
+  h1 { font-size: 1.3rem; margin-bottom: 0.25rem; }
+  .sub { color: #888; font-size: 0.85rem; margin-bottom: 1.2rem; }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 0.8rem 0 0.3rem; }
+  select, textarea, input[type=number] {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border: 1px solid #999;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  .row { display: flex; gap: 1rem; }
+  .row > div { flex: 1; }
+  button {
+    margin-top: 1rem;
+    padding: 0.55rem 1.2rem;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 6px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #imgPreview { max-width: 160px; max-height: 160px; margin-top: 0.5rem; border-radius: 6px; display: none; }
+  #output {
+    white-space: pre-wrap;
+    margin-top: 1rem;
+    padding: 0.8rem;
+    border: 1px solid #999;
+    border-radius: 6px;
+    min-height: 120px;
+  }
+  #stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.5rem;
+    margin-top: 0.6rem;
+    font-size: 0.8rem;
+    color: #888;
+    font-variant-numeric: tabular-nums;
+  }
+  #stats span b { color: inherit; font-weight: 600; }
+  .imgclear { font-size: 0.8rem; margin-left: 0.6rem; cursor: pointer; color: #2563eb; }
+  .toggle-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.8rem; }
+  .toggle-row label { margin: 0; font-weight: 600; }
+  .toggle-row input { width: auto; }
+  .toggle-row:has(input:disabled) label { opacity: 0.5; }
+  #output .think { color: #888; font-style: italic; }
+</style>
+</head>
+<body>
+  <h1>Qwen3.5-0.8B — MLX Demo</h1>
+  <div class="sub">Local generation via mlx-vlm. Pick a quantization, optionally attach an image, and generate.</div>
+
+  <div class="row">
+    <div>
+      <label for="model">Model</label>
+      <select id="model">
+        <optgroup label="Qwen3.5-0.8B">
+          <option value="0.8b-4bit">4-bit (fastest, smallest)</option>
+          <option value="0.8b-8bit">8-bit</option>
+          <option value="0.8b-bf16">bf16 (full precision)</option>
+        </optgroup>
+        <optgroup label="Qwen3.5-2B">
+          <option value="2b-4bit">4-bit</option>
+          <option value="2b-8bit">8-bit</option>
+          <option value="2b-bf16">bf16 (full precision)</option>
+        </optgroup>
+        <optgroup label="Gemma-4-E4B">
+          <option value="gemma4-e4b-4bit">4-bit</option>
+          <option value="gemma4-e4b-8bit">8-bit</option>
+        </optgroup>
+        <optgroup label="Gemma-3-270M (text-only)">
+          <option value="gemma3-270m-4bit">4-bit</option>
+          <option value="gemma3-270m-8bit">8-bit</option>
+          <option value="gemma3-270m-bf16">bf16 (full precision)</option>
+        </optgroup>
+      </select>
+    </div>
+    <div>
+      <label for="maxTokens">Max tokens</label>
+      <input type="number" id="maxTokens" value="300" min="1" max="2000">
+    </div>
+  </div>
+
+  <label for="prompt">Prompt</label>
+  <textarea id="prompt" placeholder="Describe this image, or ask anything...">What is the capital of France, in one sentence?</textarea>
+
+  <label for="imageInput">Image (optional)</label>
+  <input type="file" id="imageInput" accept="image/*">
+  <img id="imgPreview">
+  <span class="imgclear" id="imgClear" style="display:none">remove image</span>
+
+  <div class="toggle-row">
+    <input type="checkbox" id="thinkToggle">
+    <label for="thinkToggle">Enable thinking</label>
+  </div>
+
+  <button id="genBtn">Generate</button>
+
+  <div id="output"></div>
+  <div id="stats"></div>
+
+<script>
+const promptEl = document.getElementById('prompt');
+const modelEl = document.getElementById('model');
+const maxTokensEl = document.getElementById('maxTokens');
+const imageInput = document.getElementById('imageInput');
+const imgPreview = document.getElementById('imgPreview');
+const imgClear = document.getElementById('imgClear');
+const thinkToggle = document.getElementById('thinkToggle');
+const genBtn = document.getElementById('genBtn');
+const outputEl = document.getElementById('output');
+const statsEl = document.getElementById('stats');
+
+let imageDataUrl = null;
+
+const TEXT_ONLY_MODELS = new Set(['gemma3-270m-4bit', 'gemma3-270m-8bit', 'gemma3-270m-bf16']);
+
+function syncThinkToggle() {
+  const isGemma = modelEl.value.startsWith('gemma');
+  thinkToggle.disabled = isGemma;
+  if (isGemma) thinkToggle.checked = false;
+  thinkToggle.closest('.toggle-row').title = isGemma
+    ? 'Gemma has no thinking-mode toggle'
+    : '';
+}
+
+function syncImageInput() {
+  const textOnly = TEXT_ONLY_MODELS.has(modelEl.value);
+  imageInput.disabled = textOnly;
+  if (textOnly) {
+    imageDataUrl = null;
+    imageInput.value = '';
+    imgPreview.style.display = 'none';
+    imgClear.style.display = 'none';
+  }
+  imageInput.title = textOnly ? 'This model is text-only' : '';
+}
+
+modelEl.addEventListener('change', () => { syncThinkToggle(); syncImageInput(); });
+syncThinkToggle();
+syncImageInput();
+
+imageInput.addEventListener('change', () => {
+  const file = imageInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    imageDataUrl = reader.result;
+    imgPreview.src = imageDataUrl;
+    imgPreview.style.display = 'block';
+    imgClear.style.display = 'inline';
+  };
+  reader.readAsDataURL(file);
+});
+
+imgClear.addEventListener('click', () => {
+  imageDataUrl = null;
+  imageInput.value = '';
+  imgPreview.style.display = 'none';
+  imgClear.style.display = 'none';
+});
+
+function renderStats(s) {
+  statsEl.innerHTML = `
+    <span>prompt: <b>${s.prompt_tokens ?? '-'}</b> tok @ <b>${s.prompt_tps ?? '-'}</b> tok/s</span>
+    <span>gen: <b>${s.generation_tokens ?? '-'}</b> tok @ <b>${s.generation_tps ?? '-'}</b> tok/s</span>
+    <span>peak mem: <b>${s.peak_memory ?? '-'}</b> GB</span>
+  `;
+}
+
+genBtn.addEventListener('click', async () => {
+  const prompt = promptEl.value.trim();
+  if (!prompt) return;
+
+  genBtn.disabled = true;
+  outputEl.textContent = '';
+  statsEl.textContent = 'loading model / generating…';
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        model: modelEl.value,
+        max_tokens: parseInt(maxTokensEl.value, 10) || 300,
+        image: imageDataUrl,
+        enable_thinking: thinkToggle.checked,
+      }),
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let lines = buf.split('\n');
+      buf = lines.pop(); // keep incomplete last line in buffer
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const msg = JSON.parse(line);
+        if (msg.error) {
+          outputEl.textContent += `\n[error] ${msg.error}`;
+          continue;
+        }
+        outputEl.textContent += msg.text;
+        renderStats(msg);
+      }
+    }
+  } catch (e) {
+    outputEl.textContent += `\n[error] ${e}`;
+  } finally {
+    genBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

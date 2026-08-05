@@ -1,0 +1,57 @@
+As a senior backend engineer, here is the analysis and solution.
+
+### 1. Race Condition Explanation
+
+The current pattern (`SELECT` to check existence, followed by `INSERT` to record) is racy because the two operations are separated in time, allowing a context switch between them.
+
+1. **Request A** executes `SELECT * FROM processed_events WHERE event_id = 'XYZ'`. Result: Not found.
+2. **Request B** executes `SELECT * FROM processed_events WHERE event_id = 'XYZ'`. Result: Not found.
+3. **Request A** executes `INSERT INTO processed_events (event_id, ...) VALUES ('XYZ', ...)` and succeeds.
+4. **Request B** executes `INSERT INTO processed_events (event_id, ...) VALUES ('XYZ', ...)` and succeeds (or fails depending on constraints, but if the constraint is missing, it inserts). If the constraint is present but the check was done separately, both might proceed to business logic, leading to double processing.
+
+The race occurs between the successful read (no record) and the subsequent write (insert).
+
+### 2. Proposed Fix using Postgres Primitives
+
+The fix is to make the check and the insertion a single, atomic operation using a `UNIQUE` constraint combined with an `INSERT`.
+
+We add a `UNIQUE` constraint on the `event_id` column in the `processed_events` table. The operation becomes a single `INSERT` attempt.
+
+```sql
+INSERT INTO processed_events (event_id, payload) VALUES ('XYZ', '...')
+ON CONFLICT (event_id) DO NOTHING;
+```
+
+### 3. Python Implementation
+
+Using `psycopg2`, we execute the atomic insert and check the result to confirm if the insertion actually occurred.
+
+```python
+import psycopg2
+
+def handle_webhook_event(conn, event_id, payload):
+    with conn.cursor() as cur:
+        try:
+            # Attempt the atomic insert
+            cur.execute(
+                "INSERT INTO processed_events (event_id, payload) VALUES (%s, %s) ON CONFLICT (event_id) DO NOTHING RETURNING id;",
+                (event_id, payload)
+            )
+            # Check if a row was actually inserted (i.e., no conflict occurred)
+            if cur.fetchone():
+                print("Successfully processed new event.")
+                return True
+            else:
+                print("Duplicate event received and ignored.")
+                return False
+        except psycopg2.Error as e:
+            # Handle other database errors (e.g., connection loss)
+            print(f"DB Error: {e}")
+            raise
+```
+
+### 4. Trade-off and Mitigation
+
+**Trade-off:** The primary trade-off is **Write Contention**. If the service receives a massive, sustained burst of *legitimate* unique events that all map to the same `event_id` (which shouldn't happen with a good provider, but is possible), the `ON CONFLICT` clause forces the database to serialize these attempts, potentially slowing down ingestion compared to a non-constrained insert.
+
+**Mitigation:** Ensure the `event_id` is truly the primary key for idempotency. If the provider guarantees uniqueness, the overhead of the `ON CONFLICT` clause is minimal compared to the cost of double-charging a customer. If high throughput of *near-duplicates* is expected, we could use a transaction block with `SELECT ... FOR UPDATE` on a dedicated lock table, but this adds complexity and latency compared to the simple unique constraint approach. For this use case, the unique constraint is the correct balance.

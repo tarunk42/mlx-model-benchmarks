@@ -1,0 +1,64 @@
+As a senior backend engineer, here is the analysis and solution for the race condition.
+
+### 1. Race Condition Explanation
+
+The pattern `SELECT event_id FROM processed_events WHERE event_id = ?` followed by `INSERT INTO processed_events (event_id, ...) VALUES (?, ...)` is racy because of the time gap between the `SELECT` and the `INSERT`.
+
+If two concurrent requests (T1 and T2) arrive for the same `event_id`:
+1. T1 executes `SELECT` $\rightarrow$ finds no record.
+2. T2 executes `SELECT` $\rightarrow$ finds no record.
+3. T1 executes `INSERT` $\rightarrow$ succeeds.
+4. T2 executes `INSERT` $\rightarrow$ succeeds (if no unique constraint exists), leading to double processing.
+
+### 2. Concrete Fix using Postgres Primitives
+
+The fix is to enforce uniqueness at the database level using a **Unique Constraint** on the `event_id` column.
+
+**SQL Implementation:**
+```sql
+ALTER TABLE processed_events ADD CONSTRAINT uq_event_id UNIQUE (event_id);
+```
+
+This constraint ensures that the database itself guarantees atomicity for the insertion attempt.
+
+### 3. Python Implementation
+
+We leverage the database's ability to raise an exception upon constraint violation, which is the idiomatic way to handle idempotency in this scenario.
+
+```python
+import psycopg2
+from psycopg2 import errors
+
+def handle_webhook_event(conn, event_data):
+    event_id = event_data['id']
+    try:
+        with conn.cursor() as cur:
+            # Attempt the INSERT directly. The UNIQUE constraint handles the check.
+            cur.execute(
+                "INSERT INTO processed_events (event_id, status) VALUES (%s, %s) ON CONFLICT (event_id) DO NOTHING;",
+                (event_id, 'RECEIVED')
+            )
+            # Check if a row was actually inserted (i.e., it wasn't a conflict)
+            if cur.rowcount > 0:
+                print(f"Successfully processed new event: {event_id}")
+                # Proceed with business logic (e.g., charging the customer)
+                return True
+            else:
+                print(f"Event {event_id} already processed (idempotent skip).")
+                return False
+    except errors.UniqueViolation:
+        # This block is technically redundant if using ON CONFLICT DO NOTHING, 
+        # but is good practice if we used a simple INSERT.
+        print(f"Duplicate event detected via exception: {event_id}")
+        return False
+    except Exception as e:
+        print(f"Database error: {e}")
+        return False
+```
+*Note: Using `ON CONFLICT (event_id) DO NOTHING` is the most efficient Postgres pattern, as it performs the check and the action atomically in a single statement.*
+
+### 4. Trade-off Discussion
+
+**Trade-off:** Increased write contention/latency during high-volume duplicate submissions.
+
+**Mitigation:** While the unique constraint is highly performant, if the system is flooded with thousands of identical, rapid-fire duplicate requests, the database will spend CPU cycles rejecting and managing these constraint violations. We mitigate this by **caching the idempotency check result** in a fast, in-memory store (like Redis) *before* hitting Postgres for the first few seconds. If Redis confirms the ID is being processed or has been processed, we immediately return success/skip without touching the database, reducing database load.

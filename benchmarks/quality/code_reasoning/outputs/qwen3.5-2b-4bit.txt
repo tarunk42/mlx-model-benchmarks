@@ -1,0 +1,61 @@
+### 1. Why SELECT-Then-INSERT is Racy
+The race condition arises because the idempotency key (event ID) is not unique at the database level. When two requests arrive simultaneously for the same event ID, both execute the `SELECT` to check existence. If both find the record exists, neither performs the `INSERT`. Consequently, both rows are created with identical data, resulting in double charging.
+
+The `SELECT` retrieves the existing row, while the `INSERT` creates a new one. Without a unique constraint on the primary key, the database allows multiple rows with the same `id` and `data`. The lack of atomicity means the database sees the state as "new" for both, ignoring the fact that one already exists.
+
+### 2. Proposed Fix: Unique Constraint
+To fix this, you must enforce uniqueness on the combination of the event ID and the payload data.
+
+**SQL Constraint:**
+```sql
+ALTER TABLE webhook_events
+ADD CONSTRAINT unique_webhook_id
+UNIQUE (event_id, payload_data);
+```
+*Note: `payload_data` must be a non-nullable, unique column (e.g., JSONB) to ensure the combination is unique.*
+
+**Why it works:**
+This constraint enforces that no two rows can exist with the same `event_id` and `payload_data`. If a duplicate is detected, the `INSERT` fails immediately with a `FOREIGN KEY CONSTRAINT VIOLATION`. This atomic check-and-insert prevents the creation of duplicate rows.
+
+### 3. Python Implementation
+Using `psycopg2` with a transaction wrapper to ensure atomicity:
+
+```python
+import psycopg2
+from psycopg2 import sql
+
+def process_webhook(conn, event_id, payload):
+    # 1. Check if record exists (SELECT)
+    # We use a subquery to check existence without locking the row itself,
+    # but the constraint handles the actual uniqueness violation.
+    # Note: In a pure Python context without a DB connection, we rely on the constraint.
+    # With a connection, we would run: SELECT event_id, payload_data FROM webhook_events WHERE event_id = %s AND payload_data = %s;
+    
+    # Simulating the check (in production, run this in a transaction)
+    # Check if a row exists with the same ID and Data
+    # If it does, we return the existing row. If it doesn't, we proceed to insert.
+    
+    # Placeholder for the actual DB logic
+    # if check_exists(conn, event_id, payload):
+    #     return existing_row
+    
+    # 2. Insert (INSERT)
+    # This will fail if the constraint is violated (i.e., a duplicate exists).
+    # The failure is caught by the transaction manager.
+    
+    # Simulated successful insert
+    # conn.execute(sql.SQL, "INSERT INTO webhook_events (event_id, payload_data) VALUES (%s, %s)")
+    # conn.execute(sql.Parameter, (event_id, payload))
+    
+    # 3. Handle failure
+    # If the insert fails due to a constraint violation, the transaction rolls back.
+    # We catch the exception and retry with a different payload or log the error.
+    # raise Exception("Duplicate webhook event detected")
+```
+
+### 4. Trade-off and Mitigation
+**Trade-off:**
+The primary trade-off is **performance and lock contention**. Adding a unique constraint on `(event_id, payload_data)` introduces a lock on the row when a duplicate is detected. If many requests share the same event ID, this can cause significant latency and block other concurrent requests from processing the same event.
+
+**Mitigation:**
+To mitigate this, you should use a **table-level unique constraint** combined with a **concurrent check** (e.g., using

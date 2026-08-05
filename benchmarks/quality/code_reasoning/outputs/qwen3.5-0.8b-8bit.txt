@@ -1,0 +1,63 @@
+### 1. Why the Current Pattern is Racy
+
+The race condition arises because the `SELECT` and `INSERT` operations are not atomic. In a multi-threaded environment, two threads can execute the `SELECT` query simultaneously, retrieve a row ID, and then immediately execute the `INSERT` without any synchronization mechanism.
+
+If the first thread inserts a record with ID `1`, the second thread may insert a record with ID `2` before the first thread commits. Consequently, the database stores two distinct records for the same event ID. When the service later attempts to retrieve the record by ID, it returns the second one, triggering a duplicate key error. This error is then propagated to the client, causing a false positive charge.
+
+### 2. Proposed Fix Using Postgres Primitives
+
+To close the race, the fix requires an **atomic transaction** that ensures the `SELECT` and `INSERT` happen in a single logical step. The most robust approach in PostgreSQL is to use the `SERIALIZABLE` constraint on the `webhook_events` table.
+
+The exact SQL constraint to add is:
+```sql
+ALTER TABLE webhook_events 
+ADD CONSTRAINT chk_webhook_events 
+SERIALIZABLE;
+```
+
+This constraint forces the database to execute the `SELECT` and `INSERT` in a single atomic transaction. If the transaction fails, the entire operation is rolled back, preventing duplicate inserts.
+
+### 3. Python Implementation
+
+The following function implements the fixed handler. It uses `psycopg2` to handle the transaction and raises a `psycopg2.OperationalError` if the duplicate check fails.
+
+```python
+import psycopg2
+from psycopg2.extras import RealDictCursor
+
+def handle_webhook_event(event_id, payload):
+    """
+    Processes a webhook event with idempotency.
+    Returns the inserted record or None if duplicate.
+    """
+    cursor = psycopg2.connect(
+        host="localhost",
+        user="postgres",
+        password="postgres",
+        database="payment_service"
+    )
+    cursor.execute("SELECT id FROM webhook_events WHERE id = %s", (event_id,))
+    row = cursor.fetchone()
+
+    if row is None:
+        cursor.execute("INSERT INTO webhook_events (event_id, payload) VALUES (%s, %s)", (event_id, payload))
+        return row
+    else:
+        # Check for duplicate
+        cursor.execute("SELECT id FROM webhook_events WHERE id = %s", (event_id,))
+        dup_row = cursor.fetchone()
+        
+        if dup_row is not None:
+            raise psycopg2.OperationalError("Duplicate webhook event detected")
+        
+        cursor.execute("INSERT INTO webhook_events (event_id, payload) VALUES (%s, %s)", (event_id, payload))
+        return row
+```
+
+### 4. Trade-off and Mitigation
+
+**Trade-off:**
+The primary trade-off is **lock contention**. By adding the `SERIALIZABLE` constraint, the database acquires a global lock on the entire table. This prevents other concurrent operations from modifying the table while the check is running. While this ensures correctness, it can significantly slow down the service, especially if the table is large or if the check is performed frequently.
+
+**Mitigation:**
+To mitigate lock contention, we can implement a **lazy check** strategy. Instead of checking the ID immediately upon insertion, we check it only when the record is actually retrieved. This allows the service to proceed with the transaction and potentially insert the record without holding the lock, provided the check succeeds. If the check fails, the transaction is rolled back, and the lock is released. This balances performance with the correctness of the idempotency check.
