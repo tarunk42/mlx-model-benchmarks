@@ -136,6 +136,7 @@ hf cache rm ...  # delete a model (see `hf cache rm --help`)
 
 ```
 mlx_models/
+├── LICENSE                    MIT
 ├── requirements.txt           pinned dependencies
 ├── env.sh                     source this to point HF_HOME at .hf_cache/
 ├── start.sh / stop.sh         install + start / stop + remove the LaunchAgent
@@ -161,3 +162,14 @@ mlx_models/
 ```
 
 Git-ignored and created locally: `.venv/`, `.hf_cache/`, `webdemo/webdemo.log`.
+
+## License
+
+The code, evals and reports in this repository are released under the
+[MIT License](LICENSE).
+
+Model weights are **not** part of this repository and keep their own licenses:
+the Qwen3.5 models are Apache-2.0, while Gemma-4-E4B and Gemma-3-270M are under
+Google's [Gemma Terms of Use](https://ai.google.dev/gemma/terms). Check the
+license shown on each model's Hugging Face page before redistributing weights
+or model outputs.
