@@ -11,9 +11,35 @@ evals across all eleven model/precision variants: [performance](benchmarks/perfo
 (does it produce correct code?), and [instruction-following](benchmarks/quality/instruction_following/REPORT.md)
 (does it obey literal, checkable constraints?). Headline finding: Gemma-4-E4B
 beat every Qwen3.5 variant on both quality evals at the cost of being
-2-6x slower, while the tiny Gemma-3-270M (fastest of all eleven, ~10-20x
-faster than Gemma-4-E4B) scored the three worst results of the whole set
+about 2-5x slower at the same precision, while the tiny Gemma-3-270M (about
+10-13x faster than Gemma-4-E4B at the same precision) scored the three worst results of the whole set
 on both quality evals, at every precision tested.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-quality-dark.svg">
+  <img alt="Scatter plot of generation speed against instruction checks passed. Gemma-4-E4B passes 94 to 100 percent at 12 to 19 tokens per second; Gemma-3-270M passes 22 to 39 percent at 94 to 187 tokens per second; Qwen3.5 falls in between." src="docs/images/speed-vs-quality-light.svg">
+</picture>
+
+## Results at a glance
+
+**Speed and memory.** Higher precision costs both: going from 4-bit to bf16
+makes a model 2-3x slower and takes 2-4x the memory. Full numbers are in the
+[performance report](benchmarks/performance/REPORT.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-and-memory-dark.svg">
+  <img alt="Bar charts of generation speed and peak memory for all eleven variants, from Gemma-3-270M 4-bit at 187 tokens per second and 0.3 GB to Gemma-4-E4B 8-bit at 12 tokens per second and 9.2 GB." src="docs/images/speed-and-memory-light.svg">
+</picture>
+
+**Instruction following.** Every variant can return valid JSON, but only
+Gemma-4-E4B manages to avoid a letter, a word or punctuation when told to.
+Details are in the
+[instruction-following report](benchmarks/quality/instruction_following/REPORT.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/instruction-grid-dark.svg">
+  <img alt="Grid of pass and fail results for 18 instruction checks across eleven model variants. Totals range from 4 of 18 for Gemma-3-270M 4-bit to 18 of 18 for Gemma-4-E4B 8-bit." src="docs/images/instruction-grid-light.svg">
+</picture>
 
 ## Setup
 
@@ -66,6 +92,13 @@ Then open **http://127.0.0.1:5050**. Pick a model, type a prompt (optionally
 attach an image on the vision-capable models), and watch live tokens/sec.
 The "Enable thinking" checkbox applies to Qwen3.5 only.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.png">
+  <img alt="The web demo after Gemma-4-E4B 4-bit answered a question, with prompt speed, generation speed and peak memory shown below the answer." src="docs/images/demo-light.png" width="640">
+</picture>
+
+*Gemma-4-E4B 4-bit answering in the demo, with live speed and memory below.*
+
 To run it in the foreground instead, without the LaunchAgent:
 
 ```bash
@@ -115,6 +148,12 @@ python benchmarks/quality/instruction_following/scripts/run_eval.py --models 2b-
 output; the exact commands are at the bottom of
 [its report](benchmarks/quality/code_reasoning/REPORT.md).
 
+**Charts** — redraw the images in this README from the results files:
+
+```bash
+python benchmarks/make_charts.py
+```
+
 ## Model cache
 
 Weights are **not** stored in the system-wide `~/.cache/huggingface`. The
@@ -142,6 +181,7 @@ mlx_models/
 ├── start.sh / stop.sh         install + start / stop + remove the LaunchAgent
 ├── benchmarks/
 │   ├── REPORT.md               index linking the three reports below
+│   ├── make_charts.py          draws the README charts from the results files
 │   ├── performance/            speed / memory / disk
 │   │   ├── REPORT.md
 │   │   ├── scripts/{run_benchmark.sh,summarize.py}
@@ -154,6 +194,7 @@ mlx_models/
 │           ├── testcases.py    the 18 prompts + deterministic checkers
 │           ├── scripts/run_eval.py
 │           └── results/<model>.json
+├── docs/images/               README charts and demo screenshots
 └── webdemo/
     ├── app.py                  Flask backend (dispatches to mlx-vlm or mlx-lm)
     ├── static/index.html       single-page UI
