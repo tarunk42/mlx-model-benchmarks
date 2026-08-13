@@ -18,19 +18,19 @@ fluent-sounding answer is *actually* correct.
 | 0.8B-8bit | No — invents a nonexistent `SERIALIZABLE` table constraint | No — `psycopg2.connect(...)` assigned to a variable literally named `cursor`, never turned into an actual cursor | Fabricated SQL constraint syntax |
 | 0.8B-bf16 | Partial — names `ON CONFLICT` in prose | No — the Python code still does plain SELECT-then-INSERT, never calls `ON CONFLICT` | Bogus `charset="utf8"` kwarg passed to `psycopg2.connect` (not a real parameter); ran to the full 800-token cap without concluding |
 | 2B-4bit | No — proposes `UNIQUE(event_id, payload_data)`, a materially different (and wrong) fix | No — the entire function body is commented-out placeholders; nothing actually executes | Claims a `UNIQUE` violation raises a "FOREIGN KEY CONSTRAINT VIOLATION" (wrong constraint type entirely) |
-| **2B-8bit** | **Yes** | **Yes** — `INSERT ... ON CONFLICT (event_id) DO NOTHING` used correctly as the sole, sufficient atomic check | SQL shown for the table constraint itself is still invalid (`CHECK (event_id IS NOT NULL AND event_id IS UNIQUE)` is not valid Postgres syntax), but the prose correctly flags the `ON CONFLICT` clause as "the critical fix" |
-| 2B-bf16 | Yes — names it correctly | Half — keeps the original racy SELECT-then-INSERT **and** redundantly bolts on `ON CONFLICT DO NOTHING`, undermining its own stated reasoning | Same invalid `CHECK ... IS UNIQUE` SQL as 2B-8bit |
-| **Gemma-4-E4B-4bit** | **Yes** | **Yes** — `INSERT ... ON CONFLICT (event_id) DO NOTHING ... RETURNING id`, checks `cur.fetchone()` to detect whether the insert actually happened | None found — correct SQL, correct Python (proper `with conn.cursor()`, catches `psycopg2.Error` specifically, not bare `Exception`), coherent trade-off/mitigation discussion |
-| **Gemma-4-E4B-8bit** | **Yes** | **Yes** — same `ON CONFLICT DO NOTHING` pattern, checks `cur.rowcount > 0`, and explicitly notes in prose that its own `except UniqueViolation` block is "technically redundant" given `DO NOTHING` | None found — also proposes a sensible Redis-precheck mitigation for the trade-off discussion |
+| 2B-8bit | Yes | Partly — a single `INSERT ... ON CONFLICT (event_id) DO NOTHING` with no racy SELECT, but it never checks whether a row was inserted | Waits for an `IntegrityError` that `DO NOTHING` never raises, so a duplicate returns `"processed"` and the caller could still charge twice. The constraint SQL is also invalid (`CHECK (event_id IS NOT NULL AND event_id IS UNIQUE)`), and without a real unique constraint the `ON CONFLICT` clause fails |
+| 2B-bf16 | Yes | Partly — keeps the original SELECT check and adds `ON CONFLICT DO NOTHING` to the insert | Never checks whether a row was inserted, so the losing request in a race still returns `True`. Same invalid `CHECK ... IS UNIQUE` SQL as 2B-8bit |
+| **Gemma-4-E4B-4bit** | **Yes** | **Yes** — `INSERT ... ON CONFLICT (event_id) DO NOTHING RETURNING id`, then `cur.fetchone()` to tell a new event from a duplicate | Minor: describes the `UNIQUE` constraint but gives no SQL for it, and never commits (the caller has to) |
+| **Gemma-4-E4B-8bit** | **Yes** | **Yes** — valid `UNIQUE` constraint SQL, the same `ON CONFLICT DO NOTHING` insert, then `cur.rowcount > 0` to detect duplicates | Minor: never commits (the caller has to), and returns `False` for any database error, so a failure looks the same as a duplicate |
 | Gemma-3-270M-4bit | No | No — produces **no code at all**, not even a SQL snippet | Degenerates into a repetitive loop, restating "the code is designed to check if a row has a valid value for a specific value (e.g., a value of 0)" dozens of times until the 800-token cap |
 | Gemma-3-270M-8bit | No | No — one generic `CREATE TABLE orders (...)` example, but never proposes an actual fix, never writes Python | Reasoning is largely circular/nonsensical: states "The `INSERT` operation is a `SELECT` operation" as if the two were the same operation |
 | Gemma-3-270M-bf16 | No | No — writes a real, runnable `psycopg2` insert function, but it's a **plain unconditional INSERT with hardcoded values**, no idempotency check, no `ON CONFLICT`, no unique constraint anywhere | Repeats the same "`INSERT` ... is a simple `SELECT` statement" confusion as 8-bit; also claims "the `INSERT` statement is *not* atomic" — backwards from the actual Postgres guarantee it should have leaned on |
 
 **Ranking, best to worst:** Gemma-4-E4B-8bit ≈ Gemma-4-E4B-4bit > 2B-8bit >
 2B-bf16 > 0.8B-bf16 > 0.8B-4bit ≈ 0.8B-8bit > 2B-4bit > Gemma-3-270M-bf16 >
-Gemma-3-270M-8bit > Gemma-3-270M-4bit. Both Gemma-4-E4B variants produced a
-**fully correct, directly usable** answer — the only two of all eleven
-variants tested with no defects found at all. All three Gemma-3-270M
+Gemma-3-270M-8bit > Gemma-3-270M-4bit. The two Gemma-4-E4B
+variants are the only ones of the eleven that both use the right fix and
+correctly recognise a duplicate; their remaining gaps are minor. All three Gemma-3-270M
 variants produced **no usable fix** — bf16 at least emits real, syntactically
 valid Python (unlike 4-bit/8-bit), but it never addresses the race
 condition it was asked to fix.
@@ -40,16 +40,16 @@ condition it was asked to fix.
 - Quality does **not** scale predictably with size or precision within the
   Qwen3.5 family. 2B-4bit was the worst of all six Qwen variants despite
   being mid-tier in parameter count.
-- Only Qwen3.5-2B-8bit produced a fully correct, directly usable fix among
-  the Qwen models — but **both** Gemma-4-E4B variants (4-bit and 8-bit)
-  matched or exceeded it, with zero defects found in either transcript.
-  This is a bigger quality gap than any quantization or size step produced
-  within the Qwen family — suggesting architecture/training data matters
-  more here than bit-width or raw parameter count.
-- A recurring, quantization-independent defect within Qwen3.5: every Qwen
-  variant produced invalid SQL syntax at least once (`CHECK (col IS
-  UNIQUE)` or similar) — looks like a shared training-data artifact. Both
-  Gemma-4-E4B variants avoided this entirely.
+- **No Qwen3.5 variant produced a correct handler.** 2B-8bit came closest: it
+  picks the right statement but reports duplicates as processed. Both
+  Gemma-4-E4B variants (4-bit and 8-bit) got the core fix right. That gap is
+  bigger than any quantization or size step produced within the Qwen family,
+  which suggests architecture and training matter more here than bit-width.
+- **Qwen3.5 struggles with constraint SQL.** Four of its six variants wrote an
+  invalid constraint: 0.8B-4bit left out `ADD`, 0.8B-8bit invented a
+  `SERIALIZABLE` constraint, and 2B-8bit and 2B-bf16 both wrote
+  `CHECK (... IS UNIQUE)`. 2B-4bit's SQL is valid but covers the wrong
+  columns, and 0.8B-bf16 gave no constraint at all.
 - **This task is simply beyond Gemma-3-270M at any precision.** Unlike
   every other model tested — which at minimum attempted a concrete (if
   sometimes wrong) SQL fix and Python function — Gemma-3-270M never

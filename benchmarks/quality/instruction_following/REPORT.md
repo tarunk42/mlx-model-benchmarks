@@ -7,8 +7,8 @@ methodology. Every check is a deterministic function in `testcases.py`, so
 scoring needs no human or LLM judgment call, unlike the code-reasoning eval.
 
 **Settings:** `temperature=0.0`, `enable_thinking=False` for the Qwen3.5
-models (Gemma has no equivalent toggle — testing literal compliance, not
-reasoning depth). Chat template applied explicitly via
+models; thinking was also left off for Gemma-4-E4B, and Gemma-3-270M has no
+such mode (this tests literal compliance, not reasoning depth). Chat template applied explicitly via
 `apply_chat_template()` before generation — `mlx_vlm.stream_generate()` and
 `mlx_lm.stream_generate()` both leave plain-text prompts untemplated on
 their own; same fix as `webdemo/app.py`. Gemma-3-270M (all three
@@ -38,8 +38,8 @@ entirely — even Gemma-4-E4B-4bit (94%) beats every single Qwen3.5 variant,
 and Gemma-4-E4B-8bit is the only variant of all eleven to pass every single
 test. Gemma-3-270M sits at the opposite extreme: the three worst scores of
 the whole set, well below even Qwen3.5-0.8B-4bit. Its precision jump
-(4-bit → 8-bit) picks up 3 tests, but 8-bit → bf16 gains **nothing** —
-identical 7/18, just a different failure profile (see matrix).
+(4-bit → 8-bit) nets 3 tests, but 8-bit → bf16 changes **nothing** — both
+pass exactly the same 7 tests (see matrix).
 
 ## Full pass/fail matrix
 
@@ -103,8 +103,8 @@ a floor, and that floor doesn't move with quantization once a model is
 this small.
 
 **5. Precision doesn't always help Gemma-3-270M, and can help unevenly.**
-8-bit → bf16 gains zero net tests (both 7/18) but isn't a no-op —
-`must_contain_all` actually *passes* at 4-bit and *fails* at both 8-bit and
+8-bit and bf16 pass exactly the same 7 tests. Going from 4-bit to 8-bit
+gains four tests but loses one: `must_contain_all` *passes* at 4-bit and *fails* at both 8-bit and
 bf16 (the only test in the whole matrix where higher precision does
 strictly worse for the same family/size). Everything else that changed
 across 270M's three precisions only ever improved or stayed flat. This one
@@ -123,12 +123,12 @@ point with a bit more skepticism than the others regardless.
 
 | | [Code reasoning](../code_reasoning/REPORT.md) | Instruction following (this eval) |
 |---|---|---|
-| Best variant | Gemma-4-E4B-4bit ≈ Gemma-4-E4B-8bit (tied, both flawless) | Gemma-4-E4B-8bit (100%, only flawless variant) |
+| Best variant | Gemma-4-E4B-4bit ≈ Gemma-4-E4B-8bit (both got the core fix right) | Gemma-4-E4B-8bit (100%, only flawless variant) |
 | Worst variant | Gemma-3-270M-4bit (produced no usable code at all) | Gemma-3-270M-4bit (22%, well below every Qwen3.5 variant) |
 | Dominant factor within Qwen3.5 | Quantization within the 2B tier | Parameter count (0.8B vs 2B) |
 | Does scaling help predictably within Qwen3.5? | **No** — non-monotonic, 2B-4bit regressed below 0.8B-bf16 | **Yes** — monotonic in both size and precision |
-| Does scaling help Gemma-3-270M? | Marginally — bf16 at least emits real Python, still wrong | Weakly — 4-bit→8-bit gains 3 tests, 8-bit→bf16 gains 0 net |
-| Gemma-4-E4B vs. best Qwen3.5 | Tied for correctness (both flawless), but ~2-6x slower ([performance report](../../performance/REPORT.md)) | Clearly ahead (100% vs. 78%) |
+| Does scaling help Gemma-3-270M? | Marginally — bf16 at least emits real Python, still wrong | Weakly — 4-bit→8-bit gains 3 tests, 8-bit→bf16 changes nothing |
+| Gemma-4-E4B vs. best Qwen3.5 | Ahead — the best Qwen3.5 answer (2B-8bit) still mishandles duplicates — but about 2-5x slower at the same precision ([performance report](../../performance/REPORT.md)) | Clearly ahead (100% vs. 78%) |
 | Gemma-3-270M vs. Qwen3.5-0.8B | Worse at every precision — 0.8B at least attempts working (if buggy) code | Worse at every precision — all three 270M variants score below every Qwen3.5 variant |
 
 Three consistent takeaways across both evals:
@@ -138,17 +138,17 @@ Three consistent takeaways across both evals:
    following results one test got strictly worse with more bits.
 2. **Architecture/training data can matter more than size or
    quantization — but only above some minimum capacity.** Gemma-4-E4B beat
-   every Qwen3.5 variant on both evals despite being smaller-on-disk than
-   Qwen3.5-2B-bf16. Gemma-3-270M, same family, same training approach,
+   every Qwen3.5 variant on both evals even at 4-bit, where it is close
+   in size on disk to Qwen3.5-2B-bf16 (5.2 vs 4.5 GB). Gemma-3-270M, same family, same training approach,
    scored at or near the bottom of both evals at **every precision
    tested** — architecture didn't save it once parameter count dropped
    this low, and quantization within that small size didn't rescue it
    either.
 3. **Raw speed and output quality are close to inversely related across
-   this whole matrix.** Gemma-3-270M is 10-20x faster than Gemma-4-E4B
-   ([performance report](../../performance/REPORT.md)) and scores far
-   worse on both quality evals at every precision; Gemma-4-E4B is 2-6x
-   slower than Qwen3.5 at comparable bit-widths and scores better. If
+   this whole matrix.** Gemma-3-270M is about 10-13x faster than
+   Gemma-4-E4B at the same precision ([performance report](../../performance/REPORT.md)) and scores far
+   worse on both quality evals at every precision; Gemma-4-E4B is about
+   2-5x slower than Qwen3.5 at the same precision and scores better. If
    quality is the priority, trying a different (larger, or
    better-trained) model is likely to move the needle more than changing
    quantization within one small model — but that gain consistently costs

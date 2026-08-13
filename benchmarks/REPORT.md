@@ -15,7 +15,7 @@ separate evals, each isolating a different question:
 | Report | Question it answers | Headline result |
 |---|---|---|
 | [performance/REPORT.md](performance/REPORT.md) | How fast, how much memory, how much disk? | Speed/memory scale predictably with size × bit-width; Gemma-3-270M is the fastest/lightest by far, Gemma-4-E4B the slowest/heaviest |
-| [quality/code_reasoning/REPORT.md](quality/code_reasoning/REPORT.md) | Can it produce a *correct* fix for a realistic backend bug? | Non-monotonic within Qwen3.5 — but both Gemma-4-E4B variants were flawless, while all three Gemma-3-270M variants produced no usable fix |
+| [quality/code_reasoning/REPORT.md](quality/code_reasoning/REPORT.md) | Can it produce a *correct* fix for a realistic backend bug? | Only the two Gemma-4-E4B variants got the core fix right; the best Qwen3.5 answer still mishandles duplicates, and Gemma-3-270M produced no usable fix |
 | [quality/instruction_following/REPORT.md](quality/instruction_following/REPORT.md) | Does it follow literal, checkable instructions? | Gemma-4-E4B-8bit is the only variant of all eleven to score 100%; Gemma-3-270M scores the three lowest of the whole set |
 
 ## Three findings worth internalizing
@@ -27,18 +27,18 @@ separate evals, each isolating a different question:
    (bigger/more-bits was never worse). Don't generalize one pattern to
    the other.
 2. **Architecture/training can matter more than size or quantization —
-   above some minimum capacity.** Gemma-4-E4B-4bit — smaller in
-   bits-on-disk than Qwen3.5-2B-bf16 — beat every single Qwen3.5 variant
-   on both quality evals. But Gemma-3-270M, the *same family*, scored at
+   above some minimum capacity.** Gemma-4-E4B-4bit — close
+   in size on disk to Qwen3.5-2B-bf16 (5.2 vs 4.5 GB) — beat every single
+   Qwen3.5 variant on both quality evals. But Gemma-3-270M, the *same family*, scored at
    or near the bottom of both evals at **all three precisions tested**:
    family alone doesn't rescue a model once parameter count drops far
    enough, and quantization within that small size doesn't rescue it
    either. There's a floor below which "try a different model family" (or
    "try more bits") stops helping.
 3. **Speed and quality trade off consistently across the whole matrix.**
-   Gemma-3-270M is ~10-20x faster than Gemma-4-E4B and scores far worse on
-   both quality evals at every precision; Gemma-4-E4B is 2-6x slower than
-   Qwen3.5 at comparable bit-widths and scores better. There is no variant
+   Gemma-3-270M is about 10-13x faster than Gemma-4-E4B at the same
+   precision and scores far worse on both quality evals; Gemma-4-E4B is
+   about 2-5x slower than Qwen3.5 at the same precision and scores better. There is no variant
    tested here that is both fast and reliably correct on non-trivial tasks.
 
 ## Layout

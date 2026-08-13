@@ -53,8 +53,8 @@ Total disk footprint of all eleven cached models: **27.8 GB**.
 ## Observations
 
 - Generation speed scales roughly inversely with bit-width at fixed model
-  size: 4-bit → 8-bit → bf16 costs ~1.7–2x speed each step, consistent at
-  both 0.8B and 2B (and 4-bit → 8-bit again for Gemma, ~1.6x).
+  size: 4-bit → 8-bit → bf16 costs ~1.6–1.9x speed each step at both
+  0.8B and 2B (and ~1.6x from 4-bit to 8-bit for Gemma-4-E4B).
 - Doubling parameter count (0.8B → 2B) roughly halves throughput at matched
   precision (e.g. 97.0 → 46.4 tok/s gen, 4-bit long-prompt).
 - Gemma-4-E4B is markedly slower and heavier than either Qwen3.5 tier
@@ -66,16 +66,17 @@ Total disk footprint of all eleven cached models: **27.8 GB**.
   (Gemma-3-270M-4bit) to 9.21 GB (Gemma-4-E4B-8bit) — a 35x spread across
   the full matrix.
 - Prompt (prefill) throughput is far higher than generation throughput
-  everywhere (200–2500 tok/s vs 10–350 tok/s), as expected — prefill is
+  everywhere (200–2900 tok/s vs 10–350 tok/s), as expected — prefill is
   parallel, generation is sequential/autoregressive. Gemma-4-E4B's prefill
   is noticeably slower than Qwen's at every tier, not just generation —
   Gemma-3-270M, being tiny, is the fastest model tested at everything.
 - Gemma-3-270M is, unsurprisingly, dramatically faster and lighter than
   every other model here (up to 342 tok/s gen at 0.26 GB peak memory) —
-  it's ~18x smaller than the next-smallest model tested (Qwen3.5-0.8B).
-  Even its bf16 variant (94.1 tok/s, 0.98 GB) is faster and lighter than
-  every Qwen3.5 or Gemma-4-E4B *4-bit* variant. Whether that speed is
-  worth anything depends entirely on whether its output quality holds up
+  it has about 3x fewer parameters than the next-smallest model tested
+  (Qwen3.5-0.8B). Its bf16 variant (94.1 tok/s, 0.98 GB) roughly matches
+  Qwen3.5-0.8B-4bit (97.0 tok/s, 0.93 GB) and beats the 4-bit variants of
+  Qwen3.5-2B and Gemma-4-E4B on both counts. Whether that speed is worth
+  anything depends entirely on whether its output quality holds up
   — see the quality reports (short answer: it mostly doesn't).
 - Gemma-3-270M's bf16 prefill (2910 tok/s) is the single fastest number in
   the whole matrix, faster even than its own 4-bit/8-bit prefill — small
