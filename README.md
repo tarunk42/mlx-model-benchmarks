@@ -90,7 +90,8 @@ python -c "from huggingface_hub import snapshot_download as d; d('mlx-community/
 
 Then open **http://127.0.0.1:5050**. Pick a model, type a prompt (optionally
 attach an image on the vision-capable models), and watch live tokens/sec.
-The "Enable thinking" checkbox applies to Qwen3.5 only.
+"Enable thinking" works on Qwen3.5 and Gemma-4-E4B, and shows the model's
+reasoning in grey above its answer; raise "Max tokens" so both fit.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.png">

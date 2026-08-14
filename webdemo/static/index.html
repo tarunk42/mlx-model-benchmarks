@@ -65,7 +65,7 @@
   .toggle-row label { margin: 0; font-weight: 600; }
   .toggle-row input { width: auto; }
   .toggle-row:has(input:disabled) label { opacity: 0.5; }
-  #output .think { color: #888; font-style: italic; }
+  #output .think { color: #888; font-style: italic; margin-bottom: 0.8rem; }
 </style>
 </head>
 <body>
@@ -138,11 +138,11 @@ let imageDataUrl = null;
 const TEXT_ONLY_MODELS = new Set(['gemma3-270m-4bit', 'gemma3-270m-8bit', 'gemma3-270m-bf16']);
 
 function syncThinkToggle() {
-  const isGemma = modelEl.value.startsWith('gemma');
-  thinkToggle.disabled = isGemma;
-  if (isGemma) thinkToggle.checked = false;
-  thinkToggle.closest('.toggle-row').title = isGemma
-    ? 'Gemma has no thinking-mode toggle'
+  const noThinking = modelEl.value.startsWith('gemma3');
+  thinkToggle.disabled = noThinking;
+  if (noThinking) thinkToggle.checked = false;
+  thinkToggle.closest('.toggle-row').title = noThinking
+    ? 'This model has no thinking mode'
     : '';
 }
 
@@ -182,6 +182,21 @@ imgClear.addEventListener('click', () => {
   imgClear.style.display = 'none';
 });
 
+// Qwen3.5 starts inside its reasoning and closes it with </think>;
+// Gemma 4 wraps its reasoning in <|channel>thought ... <channel|>.
+function renderOutput(text, thinking, model) {
+  const gemma = model.startsWith('gemma4');
+  if (!thinking || (gemma && !text.startsWith('<|channel>'))) {
+    outputEl.textContent = text;
+    return;
+  }
+  const [reasoning, ...answer] = text.split(gemma ? '<channel|>' : '</think>');
+  const think = document.createElement('div');
+  think.className = 'think';
+  think.textContent = reasoning.replace(/^<\|channel>(thought)?/, '').trim();
+  outputEl.replaceChildren(think, answer.join('').trim());
+}
+
 function renderStats(s) {
   statsEl.innerHTML = `
     <span>prompt: <b>${s.prompt_tokens ?? '-'}</b> tok @ <b>${s.prompt_tps ?? '-'}</b> tok/s</span>
@@ -194,6 +209,10 @@ genBtn.addEventListener('click', async () => {
   const prompt = promptEl.value.trim();
   if (!prompt) return;
 
+  const model = modelEl.value;
+  const thinking = thinkToggle.checked;
+  let text = '';
+
   genBtn.disabled = true;
   outputEl.textContent = '';
   statsEl.textContent = 'loading model / generating…';
@@ -204,10 +223,10 @@ genBtn.addEventListener('click', async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         prompt,
-        model: modelEl.value,
+        model,
         max_tokens: parseInt(maxTokensEl.value, 10) || 300,
         image: imageDataUrl,
-        enable_thinking: thinkToggle.checked,
+        enable_thinking: thinking,
       }),
     });
 
@@ -229,7 +248,8 @@ genBtn.addEventListener('click', async () => {
           outputEl.textContent += `\n[error] ${msg.error}`;
           continue;
         }
-        outputEl.textContent += msg.text;
+        text += msg.text;
+        renderOutput(text, thinking, model);
         renderStats(msg);
       }
     }

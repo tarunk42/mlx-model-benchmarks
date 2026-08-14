@@ -43,10 +43,9 @@ MODELS = {
     "gemma3-270m-bf16": "mlx-community/gemma-3-270m-it-bf16",
 }
 
-# Qwen3.5-only template kwarg (adaptive/opt-in "thinking" reasoning mode).
-# Gemma has no such concept — passing it is harmless (Jinja templates
-# ignore unrecognized kwargs) but we skip it for clarity.
-THINKING_MODELS = {k for k in MODELS if k.startswith(("0.8b", "2b"))}
+# Models whose chat template supports an opt-in "thinking" mode; the eval turns
+# it off for all of them. Gemma-3-270M has none.
+THINKING_MODELS = {k for k in MODELS if k.startswith(("0.8b", "2b", "gemma4"))}
 
 # gemma-3-270m is a text-only "*_text" architecture that mlx_vlm cannot
 # load correctly (wrong weight shapes) — it needs the mlx_lm sibling library.
